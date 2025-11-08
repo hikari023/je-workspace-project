@@ -1,6 +1,8 @@
 from flask import Flask, request, render_template, redirect, url_for, session
 import os
+import sqlite3
 
+DATABASE = 'prospector.db'
 
 app = Flask(__name__)
 app.secret_key = "9f6f6bf0b2ff2c66ecfecce096f363dae01313d84891368c423687155451b778"
@@ -44,6 +46,33 @@ def login():
         if 'nom_utilisateur' in session:
             return redirect(url_for('index'))
         return render_template("login.html")
+        
+@app.route("/register", methods=["POST", "GET"])
+def register():
+    if request.method == "POST":
+        donnees = request.form
+        email = donnees.get('email')
+        nom = donnees.get('nom')
+        mdp = donnees.get('mdp')
+
+        conn = sqlite3.connect(DATABASE)
+        cursor = conn.cursor()
+        cursor.execute("CREATE TABLE IF NOT EXISTS utilisateurs (id INTEGER PRIMARY KEY, nom TEXT, password TEXT)")
+        conn.commit()
+
+        cursor.execute("SELECT * FROM utilisateurs WHERE nom = ? AND email = ? AND password = ?", (nom, email, mdp))
+        utilisateur = cursor.fetchone()
+
+        if utilisateur is None:
+            cursor.execute("INSERT INTO utilisateurs (nom, email, password) VALUES (?, ?, ?)", (nom, email, mdp))
+            conn.commit()
+            print("utilisateur enregistré")
+            return redirect(url_for('login'))
+        else:
+            print("utilisateur déjà existant")
+            return redirect(request.url)
+    else:
+        return render_template("register.html")
 
 @app.route('/logout')
 def logout():
