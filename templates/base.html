@@ -14,7 +14,14 @@
     <nav id="navbar">
         <ul id="navbar-items">
             <li class="navbar-item">
-                <a href="#">Accueil</a>
+                <a href="/">Accueil</a>
+            </li>
+            <li class="navbar-item login-logout">
+                {% if session['nom_utilisateur'] %}
+                    <a href="{{ url_for('logout') }}">Se déconnecter</a>
+                {% else %}
+                    <a href="{{ url_for('login') }}">Se connecter</a>
+                {% endif %}
             </li>
         </ul> 
     </nav>
