@@ -7,16 +7,14 @@ DATABASE = 'prospector.db'
 app = Flask(__name__)
 app.secret_key = "9f6f6bf0b2ff2c66ecfecce096f363dae01313d84891368c423687155451b778"
 
-utilisateurs = [
-    {"nom": "admin", "mdp": "1234"},
-    {"nom": "marie", "mdp": "nsi"},
-    {"nom": "paul", "mdp": "azerty"}  
-]
-
+# cette fonction est attrocement codé la vérification est bancale elle contient forcément des failles de sécurité
 def recherche_utilisateur(nom_utilisateur, mot_de_passe):
-    for utilisateur in utilisateurs:
-        if utilisateur['nom'] == nom_utilisateur and utilisateur['mdp'] == mot_de_passe:
-            return utilisateur
+    conn = sqlite3.connect(DATABASE)
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM utilisateurs WHERE nom = ? AND password = ?", (nom_utilisateur, mot_de_passe))
+    utilisateur = cursor.fetchone()
+    if utilisateur[1] is not None:
+        return utilisateur
     return None
 
 
@@ -35,7 +33,9 @@ def login():
 
         if utilisateur is not None:
             print("utilisateur trouvé")
-            session['nom_utilisateur'] = utilisateur['nom']
+            print(utilisateur)
+            session['nom_utilisateur'] = utilisateur[1]
+            session['email_utilisateur'] = utilisateur[2] # c'est pas bien de faire ça
             print(session)
             return redirect(url_for('index'))
         else:
