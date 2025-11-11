@@ -1,44 +1,268 @@
-body {
-    background-color:aliceblue;
-    margin: 0;
+@font-face {
+  font-family: "MomoTrust";
+  src: url("../fonts/MomoTrustDisplay-Regular.ttf") format("truetype");
+  font-weight: normal;
+  font-style: normal;
 }
 
-#navbar {
-    padding: 10px;
-    display: flex;
-    align-items: center;
-    background-color: lightskyblue;
-    font-size: 1.1em;
-    color: #333;
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
-#navbar-items {
-    list-style-type: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    width: 100%;
+body.app-body {
+  margin: 0;
+  font-family: "MomoTrust", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background-color: #f9fafb; /* fond clair */
+  color: #111827; /* texte foncé */
 }
 
-.navbar-item {
-    margin: 0 10px;
+/* =======================
+   NAVBAR
+   ======================= */
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(209, 213, 219, 0.6);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
-.navbar-item.login-logout {
-    margin-left: auto;
+.navbar-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
-.navbar-item a {
-    text-decoration: none;
-    display: block;
-    color: #333;
-    font-weight: bold;
+.navbar-brand {
+  font-weight: 700;
+  font-size: 1.1rem;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  color: #111827;
 }
 
-.navbar-item a:hover {
-    color: #fcfcfc;
+.navbar-brand:hover {
+  color: #22c55e;
 }
 
-#container {
-    margin: 20px 50px;
+.navbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.navbar-user {
+  font-size: 0.9rem;
+  color: #6b7280;
+}
+
+.navbar-link {
+  font-size: 0.9rem;
+  text-decoration: none;
+  color: #111827;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.navbar-link:hover {
+  background: #f3f4f6;
+  border-color: #d1d5db;
+}
+
+.navbar-link-primary {
+  background: #22c55e;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3);
+}
+
+.navbar-link-primary:hover {
+  background: #16a34a;
+}
+
+/* =======================
+   CONTENEUR PRINCIPAL
+   ======================= */
+.main-container {
+  max-width: 960px;
+  margin: 40px auto;
+  padding: 0 16px 32px;
+}
+
+/* =======================
+   CARTES AUTH (login / register / welcome)
+   ======================= */
+.auth-card {
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 32px 26px 28px;
+  background: #ffffff;
+  border-radius: 18px;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.05);
+}
+
+.auth-title {
+  margin: 0 0 6px;
+  font-size: 1.6rem;
+  text-align: center;
+  color: #111827;
+  font-family: "MomoTrust", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.auth-subtitle {
+  margin: 0 0 24px;
+  font-size: 0.95rem;
+  text-align: center;
+  color: #6b7280;
+}
+
+/* Formulaire */
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.auth-label {
+  font-size: 0.9rem;
+  color: #374151;
+}
+
+.auth-input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #d1d5db;
+  background: #f9fafb;
+  color: #111827;
+  font-size: 0.95rem;
+  outline: none;
+}
+
+.auth-input:focus {
+  border-color: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.25);
+}
+
+/* =======================
+   BOUTONS
+   ======================= */
+.btn {
+  display: inline-block;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: none;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+  text-decoration: none;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.2s ease;
+}
+
+.btn-primary {
+  margin-top: 6px;
+  background: #22c55e;
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(34, 197, 94, 0.3);
+}
+
+.btn-primary:hover {
+  transform: translateY(-1px);
+  background: #16a34a;
+  box-shadow: 0 10px 24px rgba(34, 197, 94, 0.4);
+}
+
+.btn-secondary {
+  background: #ffffff;
+  color: #111827;
+  border: 1px solid #d1d5db;
+}
+
+.btn-secondary:hover {
+  background: #f3f4f6;
+}
+
+/* =======================
+   LIENS SECONDAIRES
+   ======================= */
+.auth-bottom-text {
+  margin-top: 16px;
+  font-size: 0.9rem;
+  text-align: center;
+  color: #6b7280;
+}
+
+.auth-bottom-text a {
+  color: #22c55e;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.auth-bottom-text a:hover {
+  text-decoration: underline;
+}
+
+.auth-back-link {
+  margin-top: 10px;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.auth-back-link a {
+  color: #6b7280;
+  text-decoration: none;
+}
+
+.auth-back-link a:hover {
+  color: #22c55e;
+}
+
+/* =======================
+   ACTIONS POUR WELCOME
+   ======================= */
+.auth-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+}
+.auth-error{
+    color: rgba(255, 47, 47, 0.803);
+    align-content: center;
+}
+
+/* =======================
+   RESPONSIVE
+   ======================= */
+@media (max-width: 600px) {
+  .navbar-inner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .main-container {
+    margin: 24px auto;
+    padding: 0 12px 24px;
+  }
+
+  .auth-card {
+    padding: 24px 20px;
+  }
 }

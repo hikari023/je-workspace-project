@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="auth-card">
+    <h1 class="auth-title">Bienvenue sur Prospector</h1>
+    <p class="auth-subtitle">
+        Pour accéder à l'application, connectez-vous ou créez un compte.
+    </p>
+
+    <div class="auth-actions">
+        <a class="btn btn-primary" href="{{ url_for('login') }}">
+            Se connecter
+        </a>
+        <a class="btn btn-secondary" href="{{ url_for('register') }}">
+            Vous n'avez pas de compte ? Créez-en un
+        </a>
+    </div>
+</div>
+{% endblock %}
