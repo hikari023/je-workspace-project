@@ -1,0 +1,83 @@
+{% extends "base_dash.html" %}
+
+{% block content %}
+
+<!-- C'est vraiment juste un placeholder pour l'instant -->
+<!-- C'est juste histoire d'avoir une idée du look qu'on pourrait avoir-->
+
+
+    <div class="tinder-wrapper">
+        
+        <div class="card-stack">
+            
+            <div class="prospect-card next-card">
+                <div class="card-header-img" style="background: linear-gradient(135deg, #2b5876 0%, #4e4376 100%);"></div>
+                <div class="card-body">
+                    <h2>Sophie Martin</h2>
+                    <p class="role">CTO @ TechSolutions</p>
+                </div>
+            </div>
+
+            <div class="prospect-card active-card" id="currentCard">
+                <div class="card-header-img">
+                    <div class="prospect-avatar">TB</div>
+                    <div class="match-rate">95% Match</div>
+                </div>
+                
+                <div class="card-body">
+                    <div class="card-intro">
+                        <h2>Thomas Bernard <span class="age">42</span></h2>
+                        <p class="role">Directeur Marketing @ GlobalCorp</p>
+                        <p class="location">📍 Paris, France</p>
+                    </div>
+
+                    <div class="tags-container">
+                        <span class="tag">SaaS</span>
+                        <span class="tag">B2B</span>
+                        <span class="tag">Growth</span>
+                    </div>
+
+                    <div class="bio">
+                        <p>"Cherche à optimiser nos campagnes d'acquisition pour Q4. Intéressé par l'automatisation."</p>
+                    </div>
+                </div>
+
+                <div class="tinder-actions">
+                    <button class="action-btn pass" onclick="swipe('left')">✕</button>
+                    <button class="action-btn info">i</button>
+                    <button class="action-btn like" onclick="swipe('right')">♥</button>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="empty-state" id="emptyState" style="display: none;">
+            <h2>Plus de prospects pour le moment !</h2>
+            <p>Revenez plus tard.</p>
+            <button class="refresh-btn" onclick="location.reload()">Rafraîchir</button>
+        </div>
+
+    </div>
+
+    <script>
+        function swipe(direction) {
+            var card = document.getElementById('currentCard');
+            
+            // Animation CSS
+            if (direction === 'left') {
+                card.style.transform = 'translateX(-200px) rotate(-20deg)';
+                card.style.opacity = '0';
+            } else {
+                card.style.transform = 'translateX(200px) rotate(20deg)';
+                card.style.opacity = '0';
+            }
+
+            // Après l'animation, on cache la carte (simulation)
+            setTimeout(function() {
+                card.style.display = 'none';
+                document.getElementById('emptyState').style.display = 'block';
+                document.querySelector('.next-card').style.display = 'none'; // Cache la fausse carte du dessous
+            }, 300);
+        }
+    </script>
+{% endblock %}

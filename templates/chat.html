@@ -1,0 +1,88 @@
+{% extends "base_dash.html" %}
+
+{% block content %}
+
+<!-- C'est vraiment juste un placeholder pour l'instant -->
+<!-- C'est juste histoire d'avoir une idée du look qu'on pourrait avoir-->
+
+    <div class="chat-wrapper">
+        
+        <div class="chat-sidebar">
+            <div class="chat-search">
+                <input type="text" placeholder="Rechercher un prospect...">
+            </div>
+            
+            <div class="contact-item active">
+                <div class="avatar" style="background-color: #ff9800;">JD</div>
+                <div class="contact-info">
+                    <div class="contact-name">Jean Dupont</div>
+                    <div class="contact-last-msg">Ça marche, merci !</div>
+                </div>
+                <div class="msg-time">10:42</div>
+            </div>
+
+            <div class="contact-item">
+                <div class="avatar" style="background-color: #e91e63;">AS</div>
+                <div class="contact-info">
+                    <div class="contact-name">Alice Smith</div>
+                    <div class="contact-last-msg">Je vous envoie le devis.</div>
+                </div>
+                <div class="msg-time">Hier</div>
+            </div>
+
+            <div class="contact-item">
+                <div class="avatar" style="background-color: #007bff;">MK</div>
+                <div class="contact-info">
+                    <div class="contact-name">Marc Kleber</div>
+                    <div class="contact-last-msg">Dispo demain ?</div>
+                </div>
+                <div class="msg-time">26 Nov</div>
+            </div>
+        </div>
+
+        <div class="chat-window">
+            
+            <div class="chat-header">
+                <div class="avatar-small" style="background-color: #ff9800;">JD</div>
+                <h3>Jean Dupont <span class="status-online">● En ligne</span></h3>
+                <button class="icon-btn">⋮</button>
+            </div>
+
+            <div class="messages-container">
+                
+                <div class="message received">
+                    <div class="bubble">Bonjour, j'ai vu votre proposition.</div>
+                    <span class="timestamp">10:30</span>
+                </div>
+
+                <div class="message sent">
+                    <div class="bubble">Bonjour Jean ! Excellent. Avez-vous des questions spécifiques ?</div>
+                    <span class="timestamp">10:32</span>
+                </div>
+
+                <div class="message received">
+                    <div class="bubble">Est-ce que le module CRM est inclus dans l'offre "Start" ?</div>
+                    <span class="timestamp">10:35</span>
+                </div>
+
+                <div class="message sent">
+                    <div class="bubble">Tout à fait, c'est inclus sans surcoût.</div>
+                    <span class="timestamp">10:36</span>
+                </div>
+                 
+                <div class="message received">
+                    <div class="bubble">Ça marche, merci ! Je vois avec mon associé et je reviens vers vous.</div>
+                    <span class="timestamp">10:42</span>
+                </div>
+
+            </div>
+
+            <div class="chat-input-area">
+                <button class="attach-btn">+</button>
+                <input type="text" placeholder="Écrivez votre message...">
+                <button class="send-btn">Envoyer</button>
+            </div>
+
+        </div>
+    </div>
+{% endblock %}

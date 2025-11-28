@@ -2,7 +2,7 @@ from flask import Flask, request, render_template, redirect, url_for, session
 import os
 import sqlite3
 
-DATABASE = 'prospector.db'
+DATABASE = 'static/dk_bdd.db'
 
 app = Flask(__name__)
 app.secret_key = "9f6f6bf0b2ff2c66ecfecce096f363dae01313d84891368c423687155451b778"
@@ -129,6 +129,47 @@ def logout():
     print(session)
     return redirect(url_for("login"))
 
+# =============================
+# PAGE DASHBOARD
+# =============================
+@app.route('/dashboard') # TODO: Cohérence avec l'affichage de base
+def dashboard():
+    return render_template('dashboard.html', active_page='dashboard')
+
+@app.route('/projets') # TODO: Fiche Projet + rendre fonctionnel
+def projects():
+    return render_template('projects.html', active_page='projects')
+
+@app.route('/propositions') # TODO: Rendre fonctionnel ( + relier a la db)
+def proposals():
+    return render_template('proposals.html', active_page='proposals')
+
+@app.route('/tinder') # TODO: Rendre fonctionnel ( + relier a la db)
+def tinder():
+    return render_template('tinder.html', active_page='tinder')
+
+@app.route('/chat') # TODO: Rendre fonctionnel ( + relier a la db)
+def chat():
+    return render_template('chat.html', active_page='chat')
+
+@app.route('/invoices') # TODO: Rendre fonctionnel ( + relier a la db)
+def invoices():
+    return render_template('invoices.html', active_page='invoices')
+
+@app.route('/settings') # TODO: Je suis en train de m'en occuper
+def settings():
+
+    conn = sqlite3.connect(DATABASE)
+    cursor = conn.cursor()
+
+    print(session)
+    print(session['email_utilisateur'])
+    cursor.execute("SELECT * FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
+    utilisateur = cursor.fetchone()
+    conn.close()
+    print(utilisateur)
+
+    return render_template('settings.html', active_page='settings', user=utilisateur)
 
 # =============================
 # LANCEMENT SERVEUR

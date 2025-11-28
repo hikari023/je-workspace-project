@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prospector - {{ active_page|capitalize }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/db_style.css') }}">
+</head>
+<body>
+
+    <nav class="sidebar">
+        <div class="logo">Prospector</div>
+
+        <a href="{{ url_for('dashboard') }}" class="menu-item {% if active_page == 'dashboard' %}active{% endif %}">
+            Dashboard
+        </a>
+        <a href="{{ url_for('projects') }}" class="menu-item {% if active_page == 'projects' %}active{% endif %}">
+            Mes Projets
+        </a>
+        <a href="{{ url_for('proposals') }}" class="menu-item {% if active_page == 'proposals' %}active{% endif %}">
+            Propositions
+        </a>
+        <a href="{{ url_for('invoices') }}" class="menu-item {% if active_page == 'invoices' %}active{% endif %}">
+            Invoices
+        </a>
+         <a href="{{ url_for('chat') }}" class="menu-item {% if active_page == 'chat' %}active{% endif %}">
+            Chat
+        </a>
+        <a href="{{ url_for('tinder') }}" class="menu-item {% if active_page == 'tinder' %}active{% endif %}">
+            Tinder
+        </a>
+
+        <div class="menu-item">Thème Sombre</div>
+        
+        <div class="bottom-menu">
+    
+        <a href="{{ url_for('settings') }}" class="menu-item {% if active_page == 'settings' %}active{% endif %}">
+            Settings
+        </a>
+
+        <div class="menu-item">Logout</div>
+        
+    </div>
+    </nav>
+
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+</body>
+</html>

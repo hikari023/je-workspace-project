@@ -1,0 +1,118 @@
+{% extends "base_dash.html" %}
+
+{% block content %}
+
+<!-- PLACE HOLDER -->
+<!-- C'est juste histoire d'avoir une idée du look qu'on pourrait avoir-->
+
+    <div class="proposals-container">
+        
+        <div class="page-header">
+            <h1>Pipeline Commercial</h1>
+            <button class="btn-primary">+ Nouvelle Proposition</button>
+        </div>
+
+        <div class="kanban-board">
+            
+            <div class="kanban-column">
+                <div class="column-header">
+                    <span class="col-title">Brouillons</span>
+                    <span class="col-count">2</span>
+                </div>
+                <div class="column-body">
+                    
+                    <div class="kanban-card">
+                        <div class="k-tag gray">Interne</div>
+                        <h4 class="k-title">Refonte Site Vitrine</h4>
+                        <div class="k-client">Boulangerie Patate</div>
+                        <div class="k-footer">
+                            <span class="k-value">1,500 €</span>
+                            <div class="avatar-tiny" style="background: #555;">M</div>
+                        </div>
+                    </div>
+
+                    <div class="kanban-card">
+                        <div class="k-tag gray">Prospection</div>
+                        <h4 class="k-title">Audit Sécurité</h4>
+                        <div class="k-client">Inconnu</div>
+                        <div class="k-footer">
+                            <span class="k-value">800 €</span>
+                            <div class="avatar-tiny" style="background: #555;">?</div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="kanban-column">
+                <div class="column-header">
+                    <span class="col-title" style="color: #007bff;">Envoyées</span>
+                    <span class="col-count">1</span>
+                </div>
+                <div class="column-body">
+                    
+                    <div class="kanban-card">
+                        <div class="k-tag blue">En attente</div>
+                        <h4 class="k-title">App Mobile V1</h4>
+                        <div class="k-client">StartUp IO</div>
+                        <div class="k-footer">
+                            <span class="k-value">12,000 €</span>
+                            <div class="avatar-tiny" style="background: #20c997;">ST</div>
+                        </div>
+                        <div class="k-date">Envoyé il y a 2j</div>
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="kanban-column">
+                <div class="column-header">
+                    <span class="col-title" style="color: #fd7e14;">Négociation</span>
+                    <span class="col-count">1</span>
+                </div>
+                <div class="column-body">
+                    
+                    <div class="kanban-card urgent">
+                        <div class="k-tag orange">Priorité Haute</div>
+                        <h4 class="k-title">Contrat Maintenance Annuel</h4>
+                        <div class="k-client">Global Corp</div>
+                        <div class="k-footer">
+                            <span class="k-value">24,000 €</span>
+                            <div class="avatar-tiny" style="background: #e83e8c;">GC</div>
+                        </div>
+                        <div class="k-alert">📞 Rappeler demain</div>
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="kanban-column">
+                <div class="column-header">
+                    <span class="col-title" style="color: #28a745;">Gagnées</span>
+                    <span class="col-count">3</span>
+                </div>
+                <div class="column-body">
+                    
+                    <div class="kanban-card won">
+                        <div class="k-tag green">Signé</div>
+                        <h4 class="k-title">Intégration CRM</h4>
+                        <div class="k-client">TechSolutions</div>
+                        <div class="k-footer">
+                            <span class="k-value">4,500 €</span>
+                            <div class="avatar-tiny" style="background: #6f42c1;">TS</div>
+                        </div>
+                    </div>
+                     <div class="kanban-card won" style="opacity: 0.7;">
+                        <h4 class="k-title">Landing Page</h4>
+                        <div class="k-client">AutoSchool</div>
+                        <div class="k-footer">
+                            <span class="k-value">900 €</span>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+{% endblock %}

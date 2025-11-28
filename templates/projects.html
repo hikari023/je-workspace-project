@@ -1,0 +1,133 @@
+{% extends "base_dash.html" %}
+
+{% block content %}
+
+<!-- PLACE HOLDER -->
+<!-- C'est juste histoire d'avoir une idée du look qu'on pourrait avoir-->
+
+    <div class="projects-container">
+        
+        <div class="page-header">
+            <div class="header-left">
+                <h1>Mes Projets</h1>
+                <div class="filter-tabs">
+                    <span class="filter-tab active">Tous</span>
+                    <span class="filter-tab">En cours</span>
+                    <span class="filter-tab">Terminés</span>
+                </div>
+            </div>
+            <button class="btn-primary">+ Nouveau Projet</button>
+        </div>
+
+        <div class="projects-grid">
+            
+            <div class="project-card">
+                <div class="p-header">
+                    <div class="p-icon" style="background: #6f42c1;">W</div>
+                    <div class="p-options">⋮</div>
+                </div>
+                <h3 class="p-title">Web App Redesign</h3>
+                <p class="p-client">Client: TechSolutions</p>
+                
+                <div class="p-tags">
+                    <span class="tag">Design</span>
+                    <span class="tag">Frontend</span>
+                </div>
+
+                <div class="p-progress-section">
+                    <div class="p-info-row">
+                        <span>Progression</span>
+                        <span>75%</span>
+                    </div>
+                    <div class="progress-container">
+                        <div class="progress-fill blue" style="width: 75%;"></div>
+                    </div>
+                </div>
+
+                <div class="p-footer">
+                    <div class="avatar-stack">
+                        <div class="avatar-tiny" style="background: #333; border: 2px solid #252526;">M</div>
+                        <div class="avatar-tiny" style="background: #007bff; border: 2px solid #252526;">J</div>
+                        <div class="avatar-tiny" style="background: #28a745; border: 2px solid #252526;">+2</div>
+                    </div>
+                    <div class="p-date">
+                        🕒 12 Déc
+                    </div>
+                </div>
+            </div>
+
+            <div class="project-card">
+                <div class="p-header">
+                    <div class="p-icon" style="background: #e83e8c;">M</div>
+                    <div class="p-options">⋮</div>
+                </div>
+                <h3 class="p-title">Mobile App iOS</h3>
+                <p class="p-client">Client: Global Corp</p>
+                
+                <div class="p-tags">
+                    <span class="tag">Swift</span>
+                    <span class="tag">API</span>
+                </div>
+
+                <div class="p-progress-section">
+                    <div class="p-info-row">
+                        <span>Progression</span>
+                        <span>30%</span>
+                    </div>
+                    <div class="progress-container">
+                        <div class="progress-fill" style="width: 30%; background-color: #ffc107;"></div>
+                    </div>
+                </div>
+
+                <div class="p-footer">
+                    <div class="avatar-stack">
+                        <div class="avatar-tiny" style="background: #e83e8c; border: 2px solid #252526;">S</div>
+                        <div class="avatar-tiny" style="background: #333; border: 2px solid #252526;">D</div>
+                    </div>
+                    <div class="p-date warning">
+                        ⚠️ J-2
+                    </div>
+                </div>
+            </div>
+
+            <div class="project-card">
+                <div class="p-header">
+                    <div class="p-icon" style="background: #20c997;">S</div>
+                    <div class="p-options">⋮</div>
+                </div>
+                <h3 class="p-title">SEO Audit</h3>
+                <p class="p-client">Client: StartUp IO</p>
+                
+                <div class="p-tags">
+                    <span class="tag">Marketing</span>
+                    <span class="tag">Analytics</span>
+                </div>
+
+                <div class="p-progress-section">
+                    <div class="p-info-row">
+                        <span>Progression</span>
+                        <span>100%</span>
+                    </div>
+                    <div class="progress-container">
+                        <div class="progress-fill green" style="width: 100%;"></div>
+                    </div>
+                </div>
+
+                <div class="p-footer">
+                    <div class="avatar-stack">
+                        <div class="avatar-tiny" style="background: #20c997; border: 2px solid #252526;">A</div>
+                    </div>
+                    <div class="p-date success">
+                        ✅ Terminé
+                    </div>
+                </div>
+            </div>
+            
+            <div class="project-card new-project-card">
+                <div class="add-icon">+</div>
+                <p>Créer un projet</p>
+            </div>
+
+        </div>
+    </div>
+{% endblock %}

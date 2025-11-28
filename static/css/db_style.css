@@ -1,0 +1,1150 @@
+/* --- Styles Généraux --- */
+body {
+    margin: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #171717; /* Fond très sombre */
+    color: #e0e0e0;
+    display: flex;
+    height: 100vh;
+}
+
+/* --- Sidebar (Gauche) --- */
+.sidebar {
+    width: 220px;
+    background-color: #202020;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid #333;
+}
+
+.logo {
+    font-size: 20px;
+    font-weight: bold;
+    margin-bottom: 20px;
+    color: #fff;
+}
+
+.upgrade-btn {
+    background-color: #007bff;
+    color: white;
+    border: none;
+    padding: 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    width: 100%;
+    margin-bottom: 20px;
+    font-weight: bold;
+}
+
+.menu-item {
+    padding: 10px 0;
+    color: #a0a0a0;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.menu-item:hover, .menu-item.active {
+    color: #fff;
+}
+
+.bottom-menu {
+    margin-top: auto;
+}
+
+/* --- Contenu Principal (Droite) --- */
+.main-content {
+    flex: 1;
+    padding: 30px;
+    overflow-y: auto; /* Permet le scroll si l'écran est petit */
+}
+
+h1 {
+    font-size: 24px;
+    margin-bottom: 20px;
+    font-weight: normal;
+}
+
+h1 span {
+    color: #007bff; /* Bleu WakaTime */
+    font-weight: bold;
+}
+
+/* --- Grille du Dashboard --- */
+.grid-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr; /* 2 colonnes égales */
+    gap: 20px;
+}
+
+.card {
+    background-color: #252526;
+    border-radius: 6px;
+    padding: 20px;
+    min-height: 200px;
+    position: relative;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+}
+
+.card-small {
+    min-height: 120px;
+}
+
+.card-full-width {
+    grid-column: span 2; /* Prend toute la largeur (2 colonnes) */
+}
+
+.card-title {
+    text-align: center;
+    color: #ccc;
+    margin-bottom: 15px;
+    font-size: 14px;
+}
+
+.row-space-between {
+    display: flex; 
+    justify-content: space-between;
+}
+
+/* --- Simulation des Graphiques --- */
+.fake-chart-area {
+    height: 150px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-around;
+    border-bottom: 1px solid #444;
+}
+
+.chart-large {
+    height: 200px; 
+    padding: 0 50px;
+}
+
+/* Barres simples */
+.bar {
+    width: 20px;
+    background-color: #007bff;
+    border-radius: 2px 2px 0 0;
+}
+
+/* Barres empilées (Stacked) */
+.stacked-bar-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    height: 100%;
+    width: 30px;
+}
+
+.bar-green { background-color: #28a745; width: 100%; }
+.bar-red { background-color: #dc3545; width: 100%; }
+
+.chart-labels {
+    display: flex; 
+    justify-content: space-between; 
+    margin-top: 10px; 
+    color: #666; 
+    font-size: 12px;
+}
+
+a.menu-item {
+    text-decoration: none; /* Enlève le soulignement */
+    display: block;        /* Se comporte comme une div */
+    /* Le reste des couleurs est déjà géré par votre classe .menu-item */
+}
+
+/* Barre de progression */
+.progress-container {
+    background-color: #333;
+    border-radius: 4px;
+    height: 10px;
+    width: 100%;
+    margin-top: 10px;
+}
+
+.progress-fill {
+    height: 100%;
+    border-radius: 4px;
+}
+
+/* --- STYLE SPÉCIFIQUE AU CHAT --- */
+
+/* Conteneur principal qui remplit l'espace restant */
+.chat-wrapper {
+    display: flex;
+    height: calc(100vh - 100px); /* Hauteur totale moins un peu de marge */
+    background-color: #252526;
+    border-radius: 6px;
+    overflow: hidden; /* Empêche ça de dépasser */
+    box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+}
+
+/* --- Sidebar Contacts (Gauche) --- */
+.chat-sidebar {
+    width: 300px;
+    background-color: #1e1e1e;
+    border-right: 1px solid #333;
+    display: flex;
+    flex-direction: column;
+}
+
+.chat-search {
+    padding: 15px;
+    border-bottom: 1px solid #333;
+}
+.chat-search input {
+    width: 100%;
+    background-color: #333;
+    border: none;
+    padding: 10px;
+    border-radius: 4px;
+    color: #fff;
+    outline: none;
+    box-sizing: border-box; /* Important pour ne pas dépasser */
+}
+
+.contact-item {
+    display: flex;
+    align-items: center;
+    padding: 15px;
+    cursor: pointer;
+    border-bottom: 1px solid #2a2a2a;
+    transition: background 0.2s;
+}
+.contact-item:hover { background-color: #2a2a2a; }
+.contact-item.active { background-color: #333; border-left: 3px solid #007bff; }
+
+.avatar {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: bold; color: #fff;
+    margin-right: 10px;
+    flex-shrink: 0;
+}
+
+.contact-info { flex: 1; overflow: hidden; }
+.contact-name { font-weight: bold; font-size: 14px; margin-bottom: 4px; }
+.contact-last-msg { font-size: 12px; color: #888; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.msg-time { font-size: 11px; color: #666; margin-left: 10px; }
+
+/* --- Fenêtre de Chat (Droite) --- */
+.chat-window {
+    flex: 1; /* Prend tout le reste de la largeur */
+    display: flex;
+    flex-direction: column;
+    background-color: #252526;
+}
+
+.chat-header {
+    padding: 15px;
+    border-bottom: 1px solid #333;
+    display: flex;
+    align-items: center;
+    background-color: #252526;
+}
+.chat-header h3 { margin: 0; font-size: 16px; margin-left: 10px; }
+.status-online { font-size: 12px; color: #28a745; margin-left: 5px; font-weight: normal; }
+.avatar-small { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 12px; font-weight: bold; }
+.icon-btn { margin-left: auto; background: none; border: none; color: #aaa; font-size: 20px; cursor: pointer; }
+
+/* Zone des messages */
+.messages-container {
+    flex: 1;
+    overflow-y: auto; /* Scroll vertical */
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+/* Bulles de messages */
+.message { display: flex; flex-direction: column; max-width: 70%; }
+.message.sent { align-self: flex-end; align-items: flex-end; }
+.message.received { align-self: flex-start; align-items: flex-start; }
+
+.bubble {
+    padding: 10px 15px;
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 1.4;
+    position: relative;
+}
+
+.received .bubble {
+    background-color: #333;
+    color: #e0e0e0;
+    border-bottom-left-radius: 2px;
+}
+
+.sent .bubble {
+    background-color: #007bff; /* Bleu WakaTime */
+    color: white;
+    border-bottom-right-radius: 2px;
+}
+
+.timestamp { font-size: 10px; color: #666; margin-top: 5px; }
+
+/* Zone de saisie */
+.chat-input-area {
+    padding: 15px;
+    border-top: 1px solid #333;
+    display: flex;
+    gap: 10px;
+    background-color: #252526;
+}
+
+.chat-input-area input {
+    flex: 1;
+    background-color: #1e1e1e;
+    border: 1px solid #333;
+    padding: 10px;
+    border-radius: 20px;
+    color: #fff;
+    outline: none;
+}
+.chat-input-area input:focus { border-color: #007bff; }
+
+.send-btn {
+    background-color: #007bff;
+    color: white;
+    border: none;
+    padding: 0 20px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-weight: bold;
+}
+.attach-btn {
+    background: none; border: 1px solid #333; color: #aaa;
+    width: 40px; height: 40px; border-radius: 50%; cursor: pointer;
+    font-size: 20px;
+}
+/* --- STYLE SPÉCIFIQUE TINDER B2B --- */
+
+.tinder-wrapper {
+    height: calc(100vh - 100px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+}
+
+/* La pile de cartes */
+.card-stack {
+    position: relative;
+    width: 360px;
+    height: 580px;
+}
+
+/* Style de base d'une carte */
+.prospect-card {
+    width: 100%;
+    height: 100%;
+    background-color: #252526;
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    position: absolute;
+    top: 0;
+    left: 0;
+    overflow: hidden;
+    transition: transform 0.3s ease, opacity 0.3s ease;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Carte du dessous (décorative) */
+.next-card {
+    transform: scale(0.95) translateY(10px);
+    opacity: 0.6;
+    z-index: 1;
+    background-color: #2a2a2a;
+}
+
+/* Carte active */
+.active-card {
+    z-index: 2;
+    cursor: grab;
+}
+
+/* Partie haute (Image/Gradient) */
+.card-header-img {
+    height: 45%;
+    background: linear-gradient(135deg, #007bff 0%, #00c6ff 100%);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.prospect-avatar {
+    width: 100px;
+    height: 100px;
+    background-color: #fff;
+    color: #007bff;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    font-weight: bold;
+    border: 4px solid rgba(255,255,255,0.3);
+}
+
+.match-rate {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background-color: rgba(0,0,0,0.6);
+    color: #28a745;
+    padding: 5px 10px;
+    border-radius: 15px;
+    font-size: 12px;
+    font-weight: bold;
+    border: 1px solid #28a745;
+}
+
+/* Corps de la carte */
+.card-body {
+    padding: 20px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.card-intro h2 {
+    margin: 0;
+    font-size: 24px;
+    color: #fff;
+}
+
+.card-intro .age {
+    font-weight: normal;
+    font-size: 20px;
+    margin-left: 5px;
+}
+
+.card-intro .role {
+    color: #a0a0a0;
+    margin: 5px 0;
+    font-size: 16px;
+}
+
+.card-intro .location {
+    font-size: 13px;
+    color: #666;
+    margin-top: 5px;
+}
+
+/* Tags (Compétences, Secteur) */
+.tags-container {
+    margin: 15px 0;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.tag {
+    background-color: #333;
+    color: #ccc;
+    padding: 5px 12px;
+    border-radius: 15px;
+    font-size: 12px;
+}
+
+.bio {
+    font-size: 14px;
+    color: #ddd;
+    line-height: 1.4;
+    font-style: italic;
+    margin-bottom: auto; /* Pousse les boutons vers le bas */
+}
+
+/* Boutons d'action */
+.tinder-actions {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    margin-top: 20px;
+    padding-bottom: 10px;
+}
+
+.action-btn {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    transition: transform 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+}
+
+.action-btn:hover { transform: scale(1.1); }
+
+.action-btn.pass {
+    background-color: #252526;
+    border: 2px solid #dc3545;
+    color: #dc3545;
+}
+
+.action-btn.like {
+    background-color: #252526;
+    border: 2px solid #28a745;
+    color: #28a745;
+}
+
+.action-btn.info {
+    width: 40px; height: 40px; /* Plus petit */
+    font-size: 16px;
+    background-color: #333;
+    color: #fff;
+    margin-top: 10px; /* Légèrement décalé */
+}
+
+/* État vide */
+.empty-state {
+    text-align: center;
+    color: #888;
+}
+.refresh-btn {
+    background-color: #007bff;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 20px;
+    margin-top: 15px;
+    cursor: pointer;
+}
+
+/* --- STYLE SPÉCIFIQUE INVOICES --- */
+
+.invoices-container {
+    padding-bottom: 50px;
+}
+
+/* Header */
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+}
+.page-header h1 { margin: 0; }
+
+.btn-primary {
+    background-color: #007bff;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 4px;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 14px;
+}
+.btn-primary:hover { background-color: #0056b3; }
+
+/* KPI Grid */
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.kpi-card {
+    background-color: #252526;
+    padding: 20px;
+    border-radius: 6px;
+    border-left: 4px solid #007bff; /* Bordure colorée à gauche */
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+}
+
+.kpi-title { font-size: 12px; color: #aaa; text-transform: uppercase; letter-spacing: 0.5px; }
+.kpi-value { font-size: 28px; font-weight: bold; color: #fff; margin: 10px 0; }
+.kpi-value.warning { color: #dc3545; }
+
+.kpi-trend { font-size: 12px; }
+.kpi-trend.positive { color: #28a745; }
+.kpi-trend.negative { color: #dc3545; }
+.kpi-trend.neutral { color: #aaa; }
+
+/* Tableau */
+.table-card {
+    background-color: #252526;
+    border-radius: 6px;
+    overflow: hidden; /* Pour les coins arrondis */
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+}
+
+.invoice-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.invoice-table th {
+    background-color: #202020;
+    color: #888;
+    text-align: left;
+    padding: 15px 20px;
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 12px;
+    border-bottom: 1px solid #333;
+}
+
+.invoice-table td {
+    padding: 15px 20px;
+    border-bottom: 1px solid #2a2a2a;
+    color: #e0e0e0;
+}
+
+.invoice-table tbody tr:hover {
+    background-color: #2a2a2a; /* Effet hover sur la ligne */
+}
+
+.invoice-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+/* Cellules spécifiques */
+.id-hash { font-family: monospace; color: #888; }
+
+.client-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.avatar-tiny {
+    width: 24px; height: 24px;
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: bold; color: white;
+}
+
+.amount { font-family: monospace; font-size: 14px; font-weight: bold; }
+
+/* Actions */
+.actions { text-align: right; }
+.action-icon {
+    background: none; border: none;
+    color: #888;
+    cursor: pointer;
+    font-size: 16px;
+    padding: 5px;
+    transition: color 0.2s;
+}
+.action-icon:hover { color: #fff; }
+
+/* Badges de Statut */
+.badge {
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: bold;
+    display: inline-block;
+}
+
+.badge-paid {
+    background-color: rgba(40, 167, 69, 0.2);
+    color: #28a745;
+    border: 1px solid rgba(40, 167, 69, 0.3);
+}
+
+.badge-pending {
+    background-color: rgba(255, 193, 7, 0.15);
+    color: #ffc107;
+    border: 1px solid rgba(255, 193, 7, 0.3);
+}
+
+.badge-overdue {
+    background-color: rgba(220, 53, 69, 0.2);
+    color: #dc3545;
+    border: 1px solid rgba(220, 53, 69, 0.3);
+}
+
+/* --- STYLE SPÉCIFIQUE PROJETS --- */
+
+.projects-container {
+    padding-bottom: 50px;
+}
+
+/* Header & Filtres */
+.header-left {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.filter-tabs {
+    display: flex;
+    gap: 20px;
+    margin-top: 5px;
+}
+
+.filter-tab {
+    font-size: 13px;
+    color: #888;
+    cursor: pointer;
+    padding-bottom: 5px;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+}
+
+.filter-tab:hover, .filter-tab.active {
+    color: #fff;
+    border-bottom-color: #007bff;
+}
+
+/* Grille */
+.projects-grid {
+    display: grid;
+    /* Créer autant de colonnes que possible, minimum 300px de large */
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 25px;
+}
+
+/* Carte Projet */
+.project-card {
+    background-color: #252526;
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    transition: transform 0.2s, box-shadow 0.2s;
+    border: 1px solid #333;
+}
+
+.project-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+    border-color: #444;
+}
+
+/* Header Carte */
+.p-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 15px;
+}
+
+.p-icon {
+    width: 40px; height: 40px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: bold; color: white; font-size: 18px;
+}
+
+.p-options {
+    color: #888; cursor: pointer; font-size: 20px;
+}
+
+/* Info Carte */
+.p-title { margin: 0; font-size: 16px; margin-bottom: 5px; color: #fff; }
+.p-client { margin: 0; font-size: 12px; color: #888; margin-bottom: 15px; }
+
+.p-tags {
+    display: flex; gap: 8px; margin-bottom: 20px;
+}
+/* Note: style .tag réutilisé du fichier Tinder */
+
+/* Progression */
+.p-progress-section { margin-bottom: 20px; }
+
+.p-info-row {
+    display: flex; justify-content: space-between;
+    font-size: 12px; color: #aaa; margin-bottom: 5px;
+}
+
+/* Footer Carte */
+.p-footer {
+    margin-top: auto; /* Pousse le footer tout en bas */
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid #333;
+    padding-top: 15px;
+}
+
+/* Avatar Stack (Empilement) */
+.avatar-stack {
+    display: flex;
+    padding-left: 10px; /* Pour compenser le margin négatif du premier */
+}
+
+.avatar-stack .avatar-tiny {
+    margin-left: -10px; /* Chevauchement */
+    transition: transform 0.2s;
+}
+.avatar-stack:hover .avatar-tiny {
+    transform: translateY(-3px); /* Petit saut au survol */
+}
+
+.p-date { font-size: 12px; color: #888; }
+.p-date.warning { color: #ffc107; font-weight: bold; }
+.p-date.success { color: #28a745; }
+
+/* Carte "Nouveau Projet" */
+.new-project-card {
+    border: 2px dashed #444;
+    background-color: transparent;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    min-height: 250px; /* Pour s'aligner à peu près avec les autres */
+}
+
+.new-project-card:hover {
+    background-color: rgba(255,255,255,0.02);
+    border-color: #007bff;
+    color: #007bff;
+}
+
+.add-icon {
+    font-size: 40px; margin-bottom: 10px;
+}
+
+/* --- STYLE SPÉCIFIQUE PROPOSITIONS (KANBAN) --- */
+
+.proposals-container {
+    height: calc(100vh - 80px); /* Hauteur fixe pour permettre le scroll interne */
+    display: flex;
+    flex-direction: column;
+}
+
+.kanban-board {
+    display: flex;
+    gap: 20px;
+    overflow-x: auto; /* Scroll horizontal si besoin */
+    padding-bottom: 20px;
+    flex: 1; /* Prend toute la hauteur restante */
+}
+
+/* Colonne */
+.kanban-column {
+    min-width: 280px;
+    width: 25%; /* 4 colonnes = 25% chacune */
+    background-color: #1e1e1e; /* Légèrement différent du fond principal */
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #333;
+}
+
+.column-header {
+    padding: 15px;
+    border-bottom: 1px solid #333;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: bold;
+    text-transform: uppercase;
+    font-size: 12px;
+    letter-spacing: 1px;
+}
+
+.col-count {
+    background-color: #333;
+    color: #fff;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 10px;
+}
+
+.column-body {
+    padding: 15px;
+    flex: 1;
+    overflow-y: auto; /* Scroll vertical dans la colonne */
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+/* Carte Kanban */
+.kanban-card {
+    background-color: #252526;
+    padding: 15px;
+    border-radius: 6px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+    cursor: grab; /* Curseur main */
+    border: 1px solid transparent;
+    transition: transform 0.2s, border-color 0.2s;
+    position: relative;
+}
+
+.kanban-card:hover {
+    transform: translateY(-2px);
+    border-color: #555;
+    z-index: 10;
+}
+
+.kanban-card:active {
+    cursor: grabbing;
+}
+
+/* Bordure spéciale pour "Urgent" */
+.kanban-card.urgent {
+    border-left: 3px solid #fd7e14;
+}
+/* Bordure spéciale pour "Gagné" */
+.kanban-card.won {
+    border-left: 3px solid #28a745;
+}
+
+/* Contenu carte */
+.k-tag {
+    display: inline-block;
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    margin-bottom: 10px;
+    font-weight: bold;
+}
+.k-tag.gray { background: #333; color: #aaa; }
+.k-tag.blue { background: rgba(0, 123, 255, 0.2); color: #007bff; }
+.k-tag.orange { background: rgba(253, 126, 20, 0.2); color: #fd7e14; }
+.k-tag.green { background: rgba(40, 167, 69, 0.2); color: #28a745; }
+
+.k-title {
+    margin: 0 0 5px 0;
+    font-size: 14px;
+    color: #e0e0e0;
+}
+
+.k-client {
+    font-size: 12px;
+    color: #888;
+    margin-bottom: 15px;
+}
+
+.k-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid #333;
+    padding-top: 10px;
+}
+
+.k-value {
+    font-weight: bold;
+    color: #fff;
+    font-size: 14px;
+}
+
+.k-date {
+    font-size: 10px;
+    color: #666;
+    margin-top: 10px;
+    font-style: italic;
+}
+
+.k-alert {
+    margin-top: 10px;
+    font-size: 11px;
+    color: #fd7e14;
+    font-weight: bold;
+    background-color: rgba(253, 126, 20, 0.1);
+    padding: 5px;
+    border-radius: 4px;
+    text-align: center;
+}
+
+/* --- STYLE SPÉCIFIQUE SETTINGS --- */
+
+.settings-container {
+    padding-bottom: 50px;
+    max-width: 900px; /* Limite la largeur pour la lisibilité */
+    margin: 0 auto;   /* Centre le contenu */
+}
+
+.header-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.btn-secondary {
+    background-color: transparent;
+    border: 1px solid #444;
+    color: #ccc;
+    padding: 10px 20px;
+    border-radius: 4px;
+    cursor: pointer;
+}
+.btn-secondary:hover { background-color: #333; }
+
+/* Grille Settings */
+.settings-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+}
+
+.settings-card {
+    background-color: #252526;
+    border-radius: 8px;
+    padding: 25px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    border: 1px solid #333;
+}
+
+.settings-card h3 {
+    margin-top: 0;
+    margin-bottom: 20px;
+    border-bottom: 1px solid #333;
+    padding-bottom: 15px;
+    font-size: 18px;
+    color: #fff;
+}
+
+/* Profil Edit */
+.profile-edit-section {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 20px;
+    align-items: center;
+}
+
+.avatar-large-edit {
+    width: 80px; height: 80px;
+    background-color: #007bff;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; font-weight: bold; color: white;
+    position: relative;
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.edit-overlay {
+    position: absolute;
+    bottom: 0; width: 100%; height: 30px;
+    background: rgba(0,0,0,0.5);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+}
+
+.profile-text-inputs {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+/* Formulaires */
+.form-group {
+    margin-bottom: 15px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    color: #aaa;
+    font-size: 13px;
+}
+
+.form-input {
+    width: 100%;
+    background-color: #1e1e1e;
+    border: 1px solid #444;
+    padding: 12px;
+    border-radius: 4px;
+    color: #fff;
+    font-size: 14px;
+    box-sizing: border-box; /* Important pour ne pas dépasser */
+}
+
+.form-input:focus {
+    border-color: #007bff;
+    outline: none;
+}
+
+.api-key-box {
+    display: flex; gap: 10px;
+}
+.btn-icon-only {
+    background: #333; border: 1px solid #444; color: #fff;
+    width: 45px; cursor: pointer; border-radius: 4px;
+}
+
+/* Switches (Toggles) */
+.toggle-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 0;
+    border-bottom: 1px solid #2a2a2a;
+}
+.toggle-row:last-child { border-bottom: none; }
+
+.toggle-info { display: flex; flex-direction: column; }
+.toggle-label { font-weight: bold; font-size: 14px; color: #e0e0e0; }
+.toggle-desc { font-size: 12px; color: #777; margin-top: 4px; }
+
+/* Le Switch CSS "Magique" */
+.switch {
+    position: relative;
+    display: inline-block;
+    width: 50px;
+    height: 24px;
+}
+
+.switch input { opacity: 0; width: 0; height: 0; }
+
+.slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-color: #444;
+    transition: .4s;
+}
+
+.slider:before {
+    position: absolute;
+    content: "";
+    height: 16px; width: 16px;
+    left: 4px; bottom: 4px;
+    background-color: white;
+    transition: .4s;
+}
+
+input:checked + .slider { background-color: #28a745; }
+input:focus + .slider { box-shadow: 0 0 1px #28a745; }
+input:checked + .slider:before { transform: translateX(26px); }
+
+/* Rond */
+.slider.round { border-radius: 34px; }
+.slider.round:before { border-radius: 50%; }
+
+/* Zone de Danger */
+.danger-zone {
+    border: 1px solid #dc3545;
+}
+.danger-zone h3 { color: #dc3545; border-color: rgba(220, 53, 69, 0.3); }
+
+.btn-danger {
+    background-color: transparent;
+    border: 1px solid #dc3545;
+    color: #dc3545;
+    padding: 10px 20px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: bold;
+    margin-top: 10px;
+}
+.btn-danger:hover {
+    background-color: #dc3545;
+    color: white;
+}
+
+.send-btn:hover { background-color: #0056b3; }
+.progress-fill.green { background-color: #28a745; }
+.progress-fill.blue { background-color: #007bff; }
