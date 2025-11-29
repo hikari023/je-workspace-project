@@ -245,12 +245,10 @@ def settings():
         finally:
             conn.close()
             
-        # On recharge la page pour voir les changements
+        # On recharge la page
         return redirect(url_for('settings'))
 
-    # --- PARTIE 2 : AFFICHAGE (GET) ---
-    
-    # On récupère les infos actuelles de la DB
+    # --- AFFICHAGE ---
     cursor.execute("SELECT * FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
     row = cursor.fetchone()
     conn.close()
@@ -258,16 +256,13 @@ def settings():
     if row:
         utilisateur = list(row)
         
-        # Gestion des tags pour l'affichage (DB stocke "tag1,tag2", Python veut ["tag1", "tag2"])
-        # index 4 correspond à la colonne tags (vérifie l'ordre de tes colonnes si besoin)
+        # Gestion des tags
         if utilisateur[4]:
             utilisateur[4] = utilisateur[4].split(",")
         else:
             utilisateur[4] = []
-            
-        # On ajoute l'avatar (supposé ne pas être en base mais calculé)
+        
         utilisateur.append(get_gravatar_url(email=utilisateur[2]))
-
         return render_template('settings.html', active_page='settings', user=utilisateur)
     
     return redirect(url_for('login'))
