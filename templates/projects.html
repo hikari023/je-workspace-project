@@ -1,19 +1,15 @@
 {% extends "base_dash.html" %}
 
 {% block content %}
-
-<!-- PLACE HOLDER -->
-<!-- C'est juste histoire d'avoir une idée du look qu'on pourrait avoir-->
-
     <div class="projects-container">
         
         <div class="page-header">
             <div class="header-left">
                 <h1>Mes Projets</h1>
                 <div class="filter-tabs">
-                    <span class="filter-tab active">Tous</span>
-                    <span class="filter-tab">En cours</span>
-                    <span class="filter-tab">Terminés</span>
+                    <span class="filter-tab active" onclick="filterProjects('all', this)">Tous</span>
+                    <span class="filter-tab" onclick="filterProjects('ongoing', this)">En cours</span>
+                    <span class="filter-tab" onclick="filterProjects('completed', this)">Terminés</span>
                 </div>
             </div>
             <button class="btn-primary">+ Nouveau Projet</button>
@@ -21,108 +17,60 @@
 
         <div class="projects-grid">
             
-            <div class="project-card">
+            {% for project in projects %}
+            <div class="project-card" data-status="{% if project.percent == 100 %}completed{% else %}ongoing{% endif %}">
                 <div class="p-header">
-                    <div class="p-icon" style="background: #6f42c1;">W</div>
+                    <div class="p-icon" style="background-color: hsl({{ project.id * 50 }}, 70%, 50%);">
+                        {{ project.initiale }}
+                    </div>
                     <div class="p-options">⋮</div>
                 </div>
-                <h3 class="p-title">Web App Redesign</h3>
-                <p class="p-client">Client: TechSolutions</p>
+                
+                <h3 class="p-title">{{ project.titre }}</h3>
+                <p class="p-client">Client: {{ project.client }}</p>
                 
                 <div class="p-tags">
-                    <span class="tag">Design</span>
-                    <span class="tag">Frontend</span>
+                    {% for tag in project.tags %}
+                        <span class="tag">{{ tag }}</span>
+                    {% else %}
+                        <span class="tag" style="background: transparent; border: 1px dashed #444; color: #666;">Aucun tag</span>
+                    {% endfor %}
                 </div>
 
                 <div class="p-progress-section">
                     <div class="p-info-row">
                         <span>Progression</span>
-                        <span>75%</span>
+                        <span>{{ project.percent }}%</span>
                     </div>
                     <div class="progress-container">
-                        <div class="progress-fill blue" style="width: 75%;"></div>
+                        <div class="progress-fill" 
+                             style="width: {{ project.percent }}%; 
+                                    background-color: {% if project.percent == 100 %}#28a745{% elif project.percent < 30 %}#ffc107{% else %}#007bff{% endif %};">
+                        </div>
                     </div>
                 </div>
 
                 <div class="p-footer">
                     <div class="avatar-stack">
-                        <div class="avatar-tiny" style="background: #333; border: 2px solid #252526;">M</div>
-                        <div class="avatar-tiny" style="background: #007bff; border: 2px solid #252526;">J</div>
-                        <div class="avatar-tiny" style="background: #28a745; border: 2px solid #252526;">+2</div>
+                        <img src="{{ get_gravatar_url(session['email_utilisateur']) }}" class="avatar-tiny" style="border: 2px solid #252526;">
                     </div>
-                    <div class="p-date">
-                        🕒 12 Déc
-                    </div>
+                    
+                    {% if project.percent == 100 %}
+                        <div class="p-date success">✅ Terminé</div>
+                    
+                    {% elif project.days_left < 0 %}
+                        <div class="p-date warning" style="color: #dc3545;">🔥 Retard ({{ project.days_left|abs }}j)</div>
+                    
+                    {% elif project.days_left <= 5 %}
+                        <div class="p-date warning">⚠️ J-{{ project.days_left }}</div>
+                    
+                    {% else %}
+                        <div class="p-date">🕒 {{ project.date_fin }}</div>
+                    {% endif %}
                 </div>
             </div>
+            {% endfor %}
 
-            <div class="project-card">
-                <div class="p-header">
-                    <div class="p-icon" style="background: #e83e8c;">M</div>
-                    <div class="p-options">⋮</div>
-                </div>
-                <h3 class="p-title">Mobile App iOS</h3>
-                <p class="p-client">Client: Global Corp</p>
-                
-                <div class="p-tags">
-                    <span class="tag">Swift</span>
-                    <span class="tag">API</span>
-                </div>
-
-                <div class="p-progress-section">
-                    <div class="p-info-row">
-                        <span>Progression</span>
-                        <span>30%</span>
-                    </div>
-                    <div class="progress-container">
-                        <div class="progress-fill" style="width: 30%; background-color: #ffc107;"></div>
-                    </div>
-                </div>
-
-                <div class="p-footer">
-                    <div class="avatar-stack">
-                        <div class="avatar-tiny" style="background: #e83e8c; border: 2px solid #252526;">S</div>
-                        <div class="avatar-tiny" style="background: #333; border: 2px solid #252526;">D</div>
-                    </div>
-                    <div class="p-date warning">
-                        ⚠️ J-2
-                    </div>
-                </div>
-            </div>
-
-            <div class="project-card">
-                <div class="p-header">
-                    <div class="p-icon" style="background: #20c997;">S</div>
-                    <div class="p-options">⋮</div>
-                </div>
-                <h3 class="p-title">SEO Audit</h3>
-                <p class="p-client">Client: StartUp IO</p>
-                
-                <div class="p-tags">
-                    <span class="tag">Marketing</span>
-                    <span class="tag">Analytics</span>
-                </div>
-
-                <div class="p-progress-section">
-                    <div class="p-info-row">
-                        <span>Progression</span>
-                        <span>100%</span>
-                    </div>
-                    <div class="progress-container">
-                        <div class="progress-fill green" style="width: 100%;"></div>
-                    </div>
-                </div>
-
-                <div class="p-footer">
-                    <div class="avatar-stack">
-                        <div class="avatar-tiny" style="background: #20c997; border: 2px solid #252526;">A</div>
-                    </div>
-                    <div class="p-date success">
-                        ✅ Terminé
-                    </div>
-                </div>
-            </div>
-            
             <div class="project-card new-project-card">
                 <div class="add-icon">+</div>
                 <p>Créer un projet</p>
@@ -130,4 +78,30 @@
 
         </div>
     </div>
+<script>
+    function filterProjects(status, element) {
+        document.querySelectorAll('.filter-tab').forEach(tab => tab.classList.remove('active'));
+        element.classList.add('active');
+        const allProjects = document.querySelectorAll('.project-card:not(.new-project-card)');
+        const newProjectCard = document.querySelector('.new-project-card');
+        allProjects.forEach(card => {
+            if (status === 'all') {
+                card.style.display = 'flex';
+            } else {
+                if (card.dataset.status === status) {
+                    card.style.display = 'flex';
+                } else {
+                    card.style.display = 'none';
+                }
+            }
+        });
+        if (newProjectCard) {
+            if (status === 'completed') {
+                newProjectCard.style.display = 'none';
+            } else {
+                newProjectCard.style.display = 'flex';
+            }
+        }
+    }
+</script>
 {% endblock %}
