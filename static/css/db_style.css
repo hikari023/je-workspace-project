@@ -1144,7 +1144,120 @@ input:checked + .slider:before { transform: translateX(26px); }
     background-color: #dc3545;
     color: white;
 }
+/* --- STYLE DES MESSAGES FLASH (TOASTS) --- */
 
+/* Conteneur fixe en haut à droite */
+.flash-overlay {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 9999; /* Toujours au-dessus de tout */
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    pointer-events: none; /* Laisse cliquer au travers si pas de message */
+}
+
+/* La carte du message */
+.flash-toast {
+    pointer-events: auto; /* Réactive le clic sur le message lui-même */
+    background-color: #252526; /* Fond sombre carte */
+    color: #fff;
+    min-width: 300px;
+    max-width: 400px;
+    padding: 15px 20px;
+    border-radius: 8px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    
+    /* Animation d'entrée */
+    animation: slideInRight 0.5s ease-out forwards;
+    border-left: 5px solid #fff; /* Couleur par défaut */
+}
+
+.flash-content {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.flash-message {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+/* Bouton de fermeture (Croix) */
+.flash-close {
+    background: none;
+    border: none;
+    color: #888;
+    font-size: 20px;
+    cursor: pointer;
+    line-height: 1;
+    margin-left: 10px;
+    padding: 0;
+}
+.flash-close:hover { color: #fff; }
+
+/* --- Couleurs par catégorie --- */
+
+/* Succès (Vert) */
+.flash-toast.alert-success {
+    border-left-color: #28a745;
+}
+.flash-toast.alert-success .flash-icon::before {
+    content: "✔"; color: #28a745; font-weight: bold;
+}
+
+/* Erreur / Danger (Rouge) */
+.flash-toast.alert-danger {
+    border-left-color: #dc3545;
+}
+.flash-toast.alert-danger .flash-icon::before {
+    content: "✖"; color: #dc3545; font-weight: bold;
+}
+
+/* Attention (Orange) */
+.flash-toast.alert-warning {
+    border-left-color: #ffc107;
+}
+.flash-toast.alert-warning .flash-icon::before {
+    content: "⚠"; color: #ffc107; font-weight: bold;
+}
+
+/* Info (Bleu) */
+.flash-toast.alert-info {
+    border-left-color: #007bff;
+}
+.flash-toast.alert-info .flash-icon::before {
+    content: "ℹ"; color: #007bff; font-weight: bold; font-family: serif;
+}
+
+/* --- Animation Keyframes --- */
+@keyframes slideInRight {
+    from {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+/* Animation de sortie (utilisée par le JS) */
+.fade-out {
+    animation: fadeOut 0.5s ease-out forwards;
+}
+
+@keyframes fadeOut {
+    to {
+        transform: translateX(100%);
+        opacity: 0;
+    }
+}   
 .send-btn:hover { background-color: #0056b3; }
 .progress-fill.green { background-color: #28a745; }
 .progress-fill.blue { background-color: #007bff; }

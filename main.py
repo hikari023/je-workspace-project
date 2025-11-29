@@ -197,49 +197,42 @@ def settings():
     conn = sqlite3.connect(DATABASE)
     cursor = conn.cursor()
 
-    # --- PARTIE 1 : SAUVEGARDE (Si on clique sur le bouton) ---
+    # --- SAUVEGARDE ---
     if request.method == 'POST':
         try:
-            # 1. Récupération des données du formulaire
-            nom = request.form.get('nom')
-            email = request.form.get('email')
-            tags_str = request.form.get('tags') # "tag1, tag2"
+            nom         = request.form.get('nom')
+            email       = request.form.get('email')
+            tags_str    = request.form.get('tags')
             nouveau_mdp = request.form.get('new_password')
             
-            # Données de session uniquement
+            # Stocké dans session
             langue = request.form.get('langue')
             devise = request.form.get('devise')
-
-            # 2. Nettoyage des tags (transforme " a, b " en "a,b")
-            # Si le champ est vide, on stocke une chaîne vide
             tags_clean = ",".join([t.strip() for t in tags_str.split(',') if t.strip()]) if tags_str else ""
 
-            # 3. Mise à jour de la Base de Données (Utilisateurs)
-            # On ne touche PAS à la langue/devise ici car elles ne sont pas en DB
+            # MAJ BDD
             if nouveau_mdp:
-                # Si l'utilisateur a écrit un nouveau mot de passe
-                hashed_pw = generate_password_hash(nouveau_mdp)
-                cursor.execute("""
+                cursor.execute(
+                """
                     UPDATE utilisateurs 
                     SET nom = ?, email = ?, tags = ?, mot_de_passe = ? 
                     WHERE email = ?
-                """, (nom, email, tags_clean, hashed_pw, session['email_utilisateur']))
+                """, 
+                (nom, email, tags_clean, nouveau_mdp, session['email_utilisateur']))
             else:
-                # Sinon on garde l'ancien mot de passe
-                cursor.execute("""
+                cursor.execute(
+                """
                     UPDATE utilisateurs 
                     SET nom = ?, email = ?, tags = ?
                     WHERE email = ?
-                """, (nom, email, tags_clean, session['email_utilisateur']))
+                """, 
+                (nom, email, tags_clean, session['email_utilisateur']))
 
             conn.commit()
 
-            # 4. Mise à jour de la SESSION (Cookies)
-            # C'est ici qu'on stocke les préférences volatiles
+            # Cookies
             session['langue'] = langue
             session['devise'] = devise
-            
-            # Si l'email a changé, il faut mettre à jour la session sinon au prochain clic on est déconnecté
             session['email_utilisateur'] = email 
             session['nom_utilisateur'] = nom
 

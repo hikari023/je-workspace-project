@@ -44,17 +44,35 @@
     </nav>
 
     <main class="main-content">
+    <div class="flash-overlay">
         {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-            <div class="flash-messages">
-            {% for category, message in messages %}
-                <div class="alert alert-{{ category }}">{{ message }}</div>
-            {% endfor %}
-            </div>
-        {% endif %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash-toast alert-{{ category }}">
+                        <div class="flash-content">
+                            <span class="flash-icon"></span>
+                            <span class="flash-message">{{ message }}</span>
+                        </div>
+                        <button class="flash-close" onclick="this.parentElement.remove();">&times;</button>
+                    </div>
+                {% endfor %}
+            {% endif %}
         {% endwith %}
+    </div>
     {% block content %}{% endblock %}
     </main>
-
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            const toasts = document.querySelectorAll(".flash-toast");
+            toasts.forEach(toast => {
+                setTimeout(() => {
+                        toast.classList.add("fade-out");
+                        toast.addEventListener("animationend", () => {
+                        toast.remove();
+                    });
+                }, 4000);
+            });
+        });
+    </script>
 </body>
 </html>
