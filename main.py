@@ -1,6 +1,28 @@
-from flask import Flask, request, render_template, redirect, url_for, session
+from flask import Flask, request, render_template, redirect, url_for, session, flash
 import os
 import sqlite3
+import hashlib
+from urllib.parse import urlencode
+from werkzeug.security import generate_password_hash
+
+def get_gravatar_url(email, size=80, default='identicon', rating='g'):
+    """
+    Generates a Gravatar URL for a given email address.
+
+    :param email: The user's email address.
+    :param size: The size of the avatar in pixels (default 80).
+    :param default: The default image type if no gravatar is found (e.g., 'mm', 'identicon', 'monsterid').
+    :param rating: The rating of the avatar (e.g., 'g', 'pg', 'r', 'x').
+    :return: The complete Gravatar image URL.
+    """
+    email_clean = email.strip().lower()
+    email_hash = hashlib.sha256(email_clean.encode('utf-8')).hexdigest()
+    query_params = urlencode({
+        's': str(size),
+        'd': default,
+        'r': rating
+    })
+    return f"https://www.gravatar.com/avatar/{email_hash}?{query_params}"
 
 DATABASE = 'static/dk_bdd.db'
 
@@ -60,6 +82,10 @@ def login():
             print(utilisateur)
             # utilisateur = (id, nom, email, password)
             session["email_utilisateur"] = utilisateur[2]  # email
+            
+            # misceleanous (je sais ça sert fondamentalement à rien mais c'est pour me faire plaisir)
+            session["devise"] = "eur" # euro ou dollar
+            session["langue"] = "fr"  # fr / eng / esp
             return redirect(url_for("index"))
         else:
             print("utilisateur inconnu")
@@ -109,6 +135,10 @@ def register():
             conn.close()
             # connexion automatique
             session["email_utilisateur"] = email
+
+            # misceleanous (je sais ça sert fondamentalement à rien mais c'est pour me faire plaisir)
+            session["devise"] = "eur" # euro ou dollar
+            session["langue"] = "fr"  # fr / eng / esp
             return redirect(url_for("index"))
         else:
             conn.close()
@@ -156,20 +186,99 @@ def chat():
 def invoices():
     return render_template('invoices.html', active_page='invoices')
 
-@app.route('/settings') # TODO: Je suis en train de m'en occuper
+
+@app.route('/settings', methods=['GET', 'POST'])
 def settings():
+    print(session)
+    # Sécurité : on vérifie si connecté
+    if 'email_utilisateur' not in session:
+        return redirect(url_for('login'))
 
     conn = sqlite3.connect(DATABASE)
     cursor = conn.cursor()
 
-    print(session)
-    print(session['email_utilisateur'])
-    cursor.execute("SELECT * FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
-    utilisateur = cursor.fetchone()
-    conn.close()
-    print(utilisateur)
+    # --- PARTIE 1 : SAUVEGARDE (Si on clique sur le bouton) ---
+    if request.method == 'POST':
+        try:
+            # 1. Récupération des données du formulaire
+            nom = request.form.get('nom')
+            email = request.form.get('email')
+            tags_str = request.form.get('tags') # "tag1, tag2"
+            nouveau_mdp = request.form.get('new_password')
+            
+            # Données de session uniquement
+            langue = request.form.get('langue')
+            devise = request.form.get('devise')
 
-    return render_template('settings.html', active_page='settings', user=utilisateur)
+            # 2. Nettoyage des tags (transforme " a, b " en "a,b")
+            # Si le champ est vide, on stocke une chaîne vide
+            tags_clean = ",".join([t.strip() for t in tags_str.split(',') if t.strip()]) if tags_str else ""
+
+            # 3. Mise à jour de la Base de Données (Utilisateurs)
+            # On ne touche PAS à la langue/devise ici car elles ne sont pas en DB
+            if nouveau_mdp:
+                # Si l'utilisateur a écrit un nouveau mot de passe
+                hashed_pw = generate_password_hash(nouveau_mdp)
+                cursor.execute("""
+                    UPDATE utilisateurs 
+                    SET nom = ?, email = ?, tags = ?, mot_de_passe = ? 
+                    WHERE email = ?
+                """, (nom, email, tags_clean, hashed_pw, session['email_utilisateur']))
+            else:
+                # Sinon on garde l'ancien mot de passe
+                cursor.execute("""
+                    UPDATE utilisateurs 
+                    SET nom = ?, email = ?, tags = ?
+                    WHERE email = ?
+                """, (nom, email, tags_clean, session['email_utilisateur']))
+
+            conn.commit()
+
+            # 4. Mise à jour de la SESSION (Cookies)
+            # C'est ici qu'on stocke les préférences volatiles
+            session['langue'] = langue
+            session['devise'] = devise
+            
+            # Si l'email a changé, il faut mettre à jour la session sinon au prochain clic on est déconnecté
+            session['email_utilisateur'] = email 
+            session['nom_utilisateur'] = nom
+
+            flash("Paramètres mis à jour avec succès !", "success")
+        
+        except sqlite3.IntegrityError:
+            flash("Erreur : Cet email est déjà utilisé.", "danger")
+        except Exception as e:
+            flash(f"Une erreur est survenue : {e}", "danger")
+        finally:
+            conn.close()
+            
+        # On recharge la page pour voir les changements
+        return redirect(url_for('settings'))
+
+    # --- PARTIE 2 : AFFICHAGE (GET) ---
+    
+    # On récupère les infos actuelles de la DB
+    cursor.execute("SELECT * FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
+    row = cursor.fetchone()
+    conn.close()
+
+    if row:
+        utilisateur = list(row)
+        
+        # Gestion des tags pour l'affichage (DB stocke "tag1,tag2", Python veut ["tag1", "tag2"])
+        # index 4 correspond à la colonne tags (vérifie l'ordre de tes colonnes si besoin)
+        if utilisateur[4]:
+            utilisateur[4] = utilisateur[4].split(",")
+        else:
+            utilisateur[4] = []
+            
+        # On ajoute l'avatar (supposé ne pas être en base mais calculé)
+        utilisateur.append(get_gravatar_url(email=utilisateur[2]))
+
+        return render_template('settings.html', active_page='settings', user=utilisateur)
+    
+    return redirect(url_for('login'))
+
 
 # =============================
 # LANCEMENT SERVEUR
