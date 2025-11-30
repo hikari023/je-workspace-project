@@ -1,88 +1,104 @@
 {% extends "base_dash.html" %}
 
 {% block content %}
-
-<!-- C'est vraiment juste un placeholder pour l'instant -->
-<!-- C'est juste histoire d'avoir une idée du look qu'on pourrait avoir-->
-
     <div class="chat-wrapper">
         
         <div class="chat-sidebar">
             <div class="chat-search">
-                <input type="text" placeholder="Rechercher un prospect...">
+                <input type="text" id="contact-search" placeholder="Rechercher un prospect...">
             </div>
             
-            <div class="contact-item active">
-                <div class="avatar" style="background-color: #ff9800;">JD</div>
-                <div class="contact-info">
-                    <div class="contact-name">Jean Dupont</div>
-                    <div class="contact-last-msg">Ça marche, merci !</div>
-                </div>
-                <div class="msg-time">10:42</div>
-            </div>
-
-            <div class="contact-item">
-                <div class="avatar" style="background-color: #e91e63;">AS</div>
-                <div class="contact-info">
-                    <div class="contact-name">Alice Smith</div>
-                    <div class="contact-last-msg">Je vous envoie le devis.</div>
-                </div>
-                <div class="msg-time">Hier</div>
-            </div>
-
-            <div class="contact-item">
-                <div class="avatar" style="background-color: #007bff;">MK</div>
-                <div class="contact-info">
-                    <div class="contact-name">Marc Kleber</div>
-                    <div class="contact-last-msg">Dispo demain ?</div>
-                </div>
-                <div class="msg-time">26 Nov</div>
+            <div class="contacts-list" style="overflow-y: auto;">
+                {% for contact in contacts %}
+                <div class="contact-item {% if contact.active %}active{% endif %}" 
+                     onclick="window.location.href='{{ url_for('chat', contact_id=contact.id) }}'">
+                    
+                    <div class="avatar" style="background-color: {% if contact.active %}#22c55e{% else %}#6b7280{% endif %};">
+                        {{ contact.initiales }}
+                    </div>
+                    
+                    <div class="contact-info">
+                        <div class="contact-name">{{ contact.nom }}</div>
+                        <div class="contact-last-msg">Cliquez pour discuter</div>
+                    </div>
+                    </div>
+                {% endfor %}
             </div>
         </div>
 
         <div class="chat-window">
             
             <div class="chat-header">
-                <div class="avatar-small" style="background-color: #ff9800;">JD</div>
-                <h3>Jean Dupont <span class="status-online">● En ligne</span></h3>
+                {% if selected_id %}
+                    <div class="avatar-small" style="background-color: #22c55e; margin-right: 10px;">
+                        {{ active_contact_name[:2].upper() }}
+                    </div>
+                {% endif %}
+                
+                <h3>{{ active_contact_name }} 
+                    {% if selected_id %}
+                        <span class="status-online">● En ligne</span>
+                    {% endif %}
+                </h3>
+                
                 <button class="icon-btn">⋮</button>
             </div>
 
-            <div class="messages-container">
+            <div class="messages-container" id="chat-feed">
                 
-                <div class="message received">
-                    <div class="bubble">Bonjour, j'ai vu votre proposition.</div>
-                    <span class="timestamp">10:30</span>
-                </div>
-
-                <div class="message sent">
-                    <div class="bubble">Bonjour Jean ! Excellent. Avez-vous des questions spécifiques ?</div>
-                    <span class="timestamp">10:32</span>
-                </div>
-
-                <div class="message received">
-                    <div class="bubble">Est-ce que le module CRM est inclus dans l'offre "Start" ?</div>
-                    <span class="timestamp">10:35</span>
-                </div>
-
-                <div class="message sent">
-                    <div class="bubble">Tout à fait, c'est inclus sans surcoût.</div>
-                    <span class="timestamp">10:36</span>
-                </div>
-                 
-                <div class="message received">
-                    <div class="bubble">Ça marche, merci ! Je vois avec mon associé et je reviens vers vous.</div>
-                    <span class="timestamp">10:42</span>
-                </div>
+                {% if not selected_id %}
+                    <div class="empty-state" style="margin: auto; text-align: center;">
+                        <p style="font-size: 50px;">👈</p>
+                        <p>Sélectionnez un client à gauche pour commencer.</p>
+                    </div>
+                {% else %}
+                    {% for msg in messages %}
+                        <div class="message {% if msg.is_me %}sent{% else %}received{% endif %}">
+                            <div class="bubble">{{ msg.text }}</div>
+                            <span class="timestamp">{{ msg.time }}</span>
+                        </div>
+                    {% else %}
+                        <div class="empty-state" style="margin-top: 50px; text-align: center;">
+                            <p>Aucun message pour l'instant.</p>
+                            <p>Envoyez le premier ! 👋</p>
+                        </div>
+                    {% endfor %}
+                {% endif %}
 
             </div>
 
-            <div class="chat-input-area">
-                <button class="attach-btn">+</button>
-                <input type="text" placeholder="Écrivez votre message...">
-                <button class="send-btn">Envoyer</button>
-            </div>
+            {% if selected_id %}
+            <form class="chat-input-area" method="POST" action="{{ url_for('chat', contact_id=selected_id) }}">
+                <!-- <button type="button" class="attach-btn">📎</button> -->
+                <input type="text" name="message" placeholder="Écrivez votre message..." required autocomplete="off">
+                <button type="submit" class="send-btn">Envoyer</button>
+            </form>
+            {% endif %}
 
         </div>
     </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            const chatFeed = document.getElementById('chat-feed');
+            const searchInput = document.getElementById('contact-search');
+            const contactItems = document.querySelectorAll('.contact-item');
+
+            searchInput.addEventListener('input', function(e) {
+                const searchTerm = e.target.value.toLowerCase();
+
+                contactItems.forEach(item => {
+                    const name = item.querySelector('.contact-name').textContent.toLowerCase();
+                                    if (name.includes(searchTerm)) {
+                        item.style.display = "flex";
+                    } else {
+                        item.style.display = "none";
+                    }
+                });
+            });
+                if(chatFeed) {
+                    chatFeed.scrollTop = chatFeed.scrollHeight;
+                }
+        });
+    </script>
 {% endblock %}

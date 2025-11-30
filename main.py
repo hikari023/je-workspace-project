@@ -390,13 +390,101 @@ def proposals():
                            active_page='proposals', 
                            board=kanban_board, is_client=is_client)
 
+@app.route('/chat', methods=['GET', 'POST'])
+def chat():
+    if 'email_utilisateur' not in session:
+        return redirect(url_for('login'))
+
+    conn = sqlite3.connect(DATABASE)
+    cursor = conn.cursor()
+    
+    # 1. Qui suis-je ? (ID et Autorisation)
+    cursor.execute("SELECT id, autorisations FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
+    user_data = cursor.fetchone()
+    my_id = user_data[0]
+    my_auth = user_data[1]
+
+    # 2. Qui est l'autre ? (récupéré depuis l'URL)
+    other_user_id = request.args.get('contact_id')
+
+    # --- TRAITEMENT ENVOI MESSAGE (POST) ---
+    if request.method == 'POST' and other_user_id:
+        content = request.form.get('message')
+        if content:
+            cursor.execute("""
+                INSERT INTO messages (sender_id, receiver_id, content)
+                VALUES (?, ?, ?)
+            """, (my_id, other_user_id, content))
+            conn.commit()
+            return redirect(url_for('chat', contact_id=other_user_id))
+
+    # --- AFFICHAGE (GET) ---
+
+    # 3. Récupérer la liste des contacts (Logique Admin vs Client)
+    contacts = []
+    
+    if my_auth == 1:
+        # Je suis Admin -> Je veux voir les Clients (auth > 1)
+        query_contacts = "SELECT id, nom FROM utilisateurs WHERE autorisations > 1"
+    else:
+        # Je suis Client -> Je veux voir les Admins/Staff (auth = 1)
+        query_contacts = "SELECT id, nom FROM utilisateurs WHERE autorisations = 1"
+        
+    cursor.execute(query_contacts)
+    users_raw = cursor.fetchall()
+
+    for u in users_raw:
+        contacts.append({
+            'id': u[0],
+            'nom': u[1],
+            'initiales': u[1][:2].upper() if u[1] else "?",
+            'active': (str(u[0]) == str(other_user_id))
+        })
+
+    # 4. Récupérer les messages de la conversation
+    messages = []
+    active_contact_name = "Sélectionnez un contact"
+
+    if other_user_id:
+        # Nom du contact
+        cursor.execute("SELECT nom FROM utilisateurs WHERE id = ?", (other_user_id,))
+        res = cursor.fetchone()
+        if res:
+            active_contact_name = res[0]
+
+        # Récupération conversation croisée
+        query_msg = """
+            SELECT sender_id, content, timestamp 
+            FROM messages 
+            WHERE (sender_id = ? AND receiver_id = ?) 
+               OR (sender_id = ? AND receiver_id = ?)
+            ORDER BY timestamp ASC
+        """
+        cursor.execute(query_msg, (my_id, other_user_id, other_user_id, my_id))
+        raw_msgs = cursor.fetchall()
+        
+        for msg in raw_msgs:
+            # Si sender_id == my_id, c'est moi qui ai envoyé le message
+            is_me = (msg[0] == my_id)
+            
+            messages.append({
+                'is_me': is_me,
+                'text': msg[1],
+                'time': msg[2][11:16]
+            })
+
+    conn.close()
+
+    return render_template('chat.html', 
+                           active_page='chat', 
+                           contacts=contacts, 
+                           messages=messages, 
+                           active_contact_name=active_contact_name,
+                           selected_id=other_user_id)
+
 @app.route('/tinder') # TODO: Rendre fonctionnel ( + relier a la db)
 def tinder():
     return render_template('tinder.html', active_page='tinder')
-
-@app.route('/chat') # TODO: Rendre fonctionnel ( + relier a la db)
-def chat():
-    return render_template('chat.html', active_page='chat')
 
 @app.route('/invoices') # TODO: Rendre fonctionnel ( + relier a la db)
 def invoices():
