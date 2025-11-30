@@ -20,7 +20,10 @@
         <div class="projects-grid">
             
             {% for project in projects %}
-            <div class="project-card" data-status="{% if project.percent == 100 %}completed{% else %}ongoing{% endif %}">
+            <div class="project-card" 
+                data-status="{% if project.percent == 100 %}completed{% else %}ongoing{% endif %}"
+                onclick="window.location.href='{{ url_for('projects', p=project.id) }}'"
+                style="cursor: pointer;">
                 <div class="p-header">
                     <div class="p-icon" style="background-color: hsl({{ project.id * 50 }}, 70%, 50%);">
                         {{ project.initiale }}

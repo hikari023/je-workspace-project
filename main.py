@@ -171,90 +171,153 @@ def dashboard():
 def projects():
     if 'email_utilisateur' not in session:
         return redirect(url_for('login'))
-    
+
     conn = sqlite3.connect(DATABASE)
     cursor = conn.cursor()
 
-    cursor.execute("SELECT id, autorisations FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
-    user_data = cursor.fetchone()
-    
-    # 1 = Intervenant 
-    # 2 = Client
-    # 3 = Admin
-    user_id = user_data[0]
-    user_role = user_data[1]
+    project_id = request.args.get('p')
+    if project_id:
 
-    is_client = (user_role > 1)
-
-    query = """
-        SELECT 
-            c.id, 
-            c.objets,
-            c.date_debut, 
-            c.date_fin, 
-            c.tags_intervenants,
-            cl.nom_complet       -- CORRECTION 1 : le champ est 'nom_complet' dans la table client
-        FROM commandes c
-        JOIN client cl ON c.id_client = cl.id  -- CORRECTION 2 : on lie la FK 'id_client' à l'ID du client
-        WHERE c.id_intervenants = ?
-        ORDER BY c.date_fin ASC
-    """
-    
-    cursor.execute(query, (user_id,))
-    projets_db = cursor.fetchall()
-    conn.close()
-
-    projects_list = []
-    
-    # p = (id, objets, date_debut, date_fin, tags, nom_client)
-    for p in projets_db:
+        # Protection Pour éviter que des chenapants éssaie de consulter un projet sans en faire partie
+        query = """--sql
+            SELECT u.email, cl.email FROM commandes c
+            LEFT JOIN client cl ON c.id_client = cl.id
+            LEFT JOIN utilisateurs u ON c.id_intervenants = u.id
+            WHERE c.id = ?
+            """
         
-        fmt = '%Y-%m-%d'
-        try:
-            d_debut = datetime.strptime(p[2], fmt).date() if p[2] else date.today()
-            d_fin   = datetime.strptime(p[3], fmt).date() if p[3] else None
-            
-            aujourdhui = date.today()
-            
+        cursor.execute(query, (project_id,))
+        res = cursor.fetchone()
+        
+        print(session)
+        if not res or session["email_utilisateur"] not in res:
+            flash("Accès refusé", "danger")
+            return redirect(url_for('projects'))
+        
 
-            if d_fin:
-                total_days = (d_fin - d_debut).days
-                elapsed_days = (aujourdhui - d_debut).days
+        # On récupère les infos du projet, du client ET du jalon lié
+        query_detail = """--sql
+            SELECT 
+                c.id, c.objets, c.date_debut, c.date_fin, c.status, c.tags_intervenants,
+                cl.nom_complet, cl.email, cl.secteur,
+                j.nom, j.taches, j.date_limite
+            FROM commandes c
+            LEFT JOIN client cl ON c.id_client = cl.id
+            LEFT JOIN jalon j ON c.jalons_id = j.id
+            WHERE c.id = ?
+        """
+        cursor.execute(query_detail, (project_id,))
+        row = cursor.fetchone()
+        conn.close()
+
+        if row:
+            taches_list = row[10].split(',') if row[10] else []
+            
+            tags_list = row[5].split(',') if row[5] else []
+
+            project_data = {
+                'id': row[0],
+                'titre': row[1],
+                'date_debut': row[2],
+                'date_fin': row[3],
+                'status': row[4] if row[4] else 'En cours',
+                'tags': tags_list,
+                'client': {
+                    'nom': row[6],
+                    'contact': row[7],
+                    'secteur': row[8],
+                    'email': row[7]
+                },
+                'jalon': {
+                    'nom': row[9],
+                    'taches': taches_list,
+                    'date_limite': row[11]
+                }
+            }
+            return render_template('project_frame.html', active_page='projects', p=project_data)
+        else:
+            return redirect(url_for('projects'))
+    else:
+        cursor.execute("SELECT id, autorisations FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
+        user_data = cursor.fetchone()
+        
+        # 1 = Intervenant 
+        # 2 = Client
+        # 3 = Admin
+        user_id = user_data[0]
+        user_role = user_data[1]
+
+        is_client = (user_role > 1)
+
+        query = """
+            SELECT 
+                c.id, 
+                c.objets,
+                c.date_debut, 
+                c.date_fin, 
+                c.tags_intervenants,
+                cl.nom_complet       -- CORRECTION 1 : le champ est 'nom_complet' dans la table client
+            FROM commandes c
+            JOIN client cl ON c.id_client = cl.id  -- CORRECTION 2 : on lie la FK 'id_client' à l'ID du client
+            WHERE c.id_intervenants = ?
+            ORDER BY c.date_fin ASC
+        """
+        
+        cursor.execute(query, (user_id,))
+        projets_db = cursor.fetchall()
+        conn.close()
+
+        projects_list = []
+        
+        # p = (id, objets, date_debut, date_fin, tags, nom_client)
+        for p in projets_db:
+            
+            fmt = '%Y-%m-%d'
+            try:
+                d_debut = datetime.strptime(p[2], fmt).date() if p[2] else date.today()
+                d_fin   = datetime.strptime(p[3], fmt).date() if p[3] else None
                 
-                if total_days > 0:
-                    percent = int((elapsed_days / total_days) * 100)
+                aujourdhui = date.today()
+                
+
+                if d_fin:
+                    total_days = (d_fin - d_debut).days
+                    elapsed_days = (aujourdhui - d_debut).days
+                    
+                    if total_days > 0:
+                        percent = int((elapsed_days / total_days) * 100)
+                    else:
+                        percent = 100 
+
+                    percent = max(0, min(100, percent))
+                    days_left = (d_fin - aujourdhui).days
                 else:
-                    percent = 100 
+                    percent = 0
+                    days_left = 999
 
-                percent = max(0, min(100, percent))
-                days_left = (d_fin - aujourdhui).days
-            else:
+            except ValueError:
+                # Si les dates sont mal formatées dans la DB
                 percent = 0
-                days_left = 999
+                days_left = 0
+                d_fin = "Inconnue"
 
-        except ValueError:
-            # Si les dates sont mal formatées dans la DB
-            percent = 0
-            days_left = 0
-            d_fin = "Inconnue"
+            tags_list = p[4].split(',') if p[4] else []
 
-        tags_list = p[4].split(',') if p[4] else []
+            project_data = {
+                'id':        p[0],
+                'titre':     p[1],
+                'client':    p[5],
+                'tags':      tags_list,
+                'percent':   percent,
+                'days_left': days_left,
+                'date_fin':  d_fin,
+                'initiale':  p[1][0].upper() if p[1] else "?",
+                'color_class': 'green' if percent == 100 else ('blue' if percent > 50 else 'yellow')
+            }
+            
+            projects_list.append(project_data)
 
-        project_data = {
-            'id':        p[0],
-            'titre':     p[1],
-            'client':    p[5],
-            'tags':      tags_list,
-            'percent':   percent,
-            'days_left': days_left,
-            'date_fin':  d_fin,
-            'initiale':  p[1][0].upper() if p[1] else "?",
-            'color_class': 'green' if percent == 100 else ('blue' if percent > 50 else 'yellow')
-        }
-        
-        projects_list.append(project_data)
-
-    return render_template('projects.html', active_page='projects', projects=projects_list, get_gravatar_url=get_gravatar_url, is_client=is_client)
+        return render_template('projects.html', active_page='projects', projects=projects_list, get_gravatar_url=get_gravatar_url, is_client=is_client)
 
 @app.route('/propositions')
 def proposals():
