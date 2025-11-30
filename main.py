@@ -53,7 +53,7 @@ def index():
     # Si l'utilisateur n'est pas connecté, redirection automatique
     if "email_utilisateur" not in session:
         return redirect(url_for("welcome"))
-    return render_template("index.html")
+    return redirect(url_for("dashboard"))
 
 
 # =============================
@@ -113,7 +113,7 @@ def register():
         cursor = conn.cursor()
 
         cursor.execute(
-            """
+            """--sql
             CREATE TABLE IF NOT EXISTS utilisateurs (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 nom TEXT NOT NULL,

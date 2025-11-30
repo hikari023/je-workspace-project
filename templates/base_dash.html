@@ -53,7 +53,7 @@
             <a href="{{ url_for('tinder') }}" class="menu-item {% if active_page == 'tinder' %}active{% endif %}">
                 Tinder
             </a>
-            <div class="menu-item">Thème Sombre</div>
+            <div class="menu-item" id="theme-toggle" onclick="toggleTheme()">Thème Sombre</div>
             
             <div class="bottom-menu">
                 <a href="{{ url_for('settings') }}" class="menu-item {% if active_page == 'settings' %}active{% endif %}">Settings</a>
@@ -80,15 +80,29 @@
 
             {% block content %}{% endblock %}
         
-        </main> </div> <script>
-        document.addEventListener("DOMContentLoaded", function() {
-            const toasts = document.querySelectorAll(".flash-toast");
-            toasts.forEach(toast => {
+        </main> 
+        </div> 
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            const themeBtn = document.getElementById('theme-toggle');
+            const body = document.body;
+            const applyTheme = (isDark) => {
+                body.classList.toggle('dark-mode', isDark);
+                if (themeBtn) {
+                    themeBtn.textContent = isDark ? "Thème Clair" : "Thème Sombre"; 
+                }
+                localStorage.setItem('theme', isDark ? 'dark' : 'light');
+            };
+            if (localStorage.getItem('theme') === 'dark') {
+                applyTheme(true);
+            }
+            themeBtn?.addEventListener('click', () => {
+                applyTheme(!body.classList.contains('dark-mode'));
+            });
+            document.querySelectorAll(".flash-toast").forEach(toast => {
                 setTimeout(() => {
                     toast.classList.add("fade-out");
-                    toast.addEventListener("animationend", () => {
-                        toast.remove();
-                    });
+                    toast.addEventListener("animationend", () => toast.remove(), { once: true });
                 }, 4000);
             });
         });
