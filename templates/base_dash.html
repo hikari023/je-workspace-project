@@ -4,70 +4,89 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Prospector - {{ active_page|capitalize }}</title>
+
     <link rel="stylesheet" href="{{ url_for('static', filename='css/db_style.css') }}">
 </head>
-<body>
 
-    <nav class="sidebar">
-        <div class="logo">Prospector</div>
+<body class="app-body">
 
-        <a href="{{ url_for('dashboard') }}" class="menu-item {% if active_page == 'dashboard' %}active{% endif %}">
-            Dashboard
-        </a>
-        <a href="{{ url_for('projects') }}" class="menu-item {% if active_page == 'projects' %}active{% endif %}">
-            Mes Projets
-        </a>
-        <a href="{{ url_for('proposals') }}" class="menu-item {% if active_page == 'proposals' %}active{% endif %}">
-            Propositions
-        </a>
-        <a href="{{ url_for('invoices') }}" class="menu-item {% if active_page == 'invoices' %}active{% endif %}">
-            Invoices
-        </a>
-         <a href="{{ url_for('chat') }}" class="menu-item {% if active_page == 'chat' %}active{% endif %}">
-            Chat
-        </a>
-        <a href="{{ url_for('tinder') }}" class="menu-item {% if active_page == 'tinder' %}active{% endif %}">
-            Tinder
-        </a>
+    <nav id="navbar" class="navbar">
+        <div class="navbar-inner">
+            <div class="navbar-left">
+                <a href="{{ url_for('dashboard') }}" class="navbar-brand">
+                    Prospector
+                </a>
+            </div>
 
-        <div class="menu-item">Thème Sombre</div>
-        
-        <div class="bottom-menu">
-    
-        <a href="{{ url_for('settings') }}" class="menu-item {% if active_page == 'settings' %}active{% endif %}">
-            Settings
-        </a>
-
-        <div class="menu-item">Logout</div>
-        
-    </div>
+            <div class="navbar-right">
+                {% if session.get('email_utilisateur') %}
+                    <span class="navbar-user">
+                        Connecté : <span class="user-highlight">{{ session['email_utilisateur'] }}</span>
+                    </span>
+                    <a class="navbar-link btn-logout" href="{{ url_for('logout') }}">Se déconnecter</a>
+                {% else %}
+                    <a class="navbar-link" href="{{ url_for('login') }}">Se connecter</a>
+                    <a class="navbar-link navbar-link-primary" href="{{ url_for('register') }}">S'inscrire</a>
+                {% endif %}
+            </div>
+        </div>
     </nav>
 
-    <main class="main-content">
-    <div class="flash-overlay">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="flash-toast alert-{{ category }}">
-                        <div class="flash-content">
-                            <span class="flash-icon"></span>
-                            <span class="flash-message">{{ message }}</span>
-                        </div>
-                        <button class="flash-close" onclick="this.parentElement.remove();">&times;</button>
-                    </div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
-    </div>
-    {% block content %}{% endblock %}
-    </main>
-    <script>
+    <div class="dashboard-wrapper">
+        
+        <nav class="sidebar">
+            <a href="{{ url_for('dashboard') }}" class="menu-item {% if active_page == 'dashboard' %}active{% endif %}">
+                Dashboard
+            </a>
+            <a href="{{ url_for('projects') }}" class="menu-item {% if active_page == 'projects' %}active{% endif %}">
+                Mes Projets
+            </a>
+            <a href="{{ url_for('proposals') }}" class="menu-item {% if active_page == 'proposals' %}active{% endif %}">
+                Propositions
+            </a>
+            <a href="{{ url_for('invoices') }}" class="menu-item {% if active_page == 'invoices' %}active{% endif %}">
+                Invoices
+            </a>
+            <a href="{{ url_for('chat') }}" class="menu-item {% if active_page == 'chat' %}active{% endif %}">
+                Chat
+            </a>
+            <a href="{{ url_for('tinder') }}" class="menu-item {% if active_page == 'tinder' %}active{% endif %}">
+                Tinder
+            </a>
+            <div class="menu-item">Thème Sombre</div>
+            
+            <div class="bottom-menu">
+                <a href="{{ url_for('settings') }}" class="menu-item {% if active_page == 'settings' %}active{% endif %}">Settings</a>
+            </div>
+        </nav>
+
+        <main class="main-content">
+            
+            <div class="flash-overlay">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="flash-toast alert-{{ category }}">
+                                <div class="flash-content">
+                                    <span class="flash-icon"></span>
+                                    <span class="flash-message">{{ message }}</span>
+                                </div>
+                                <button class="flash-close" onclick="this.parentElement.remove();">&times;</button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+            </div>
+
+            {% block content %}{% endblock %}
+        
+        </main> </div> <script>
         document.addEventListener("DOMContentLoaded", function() {
             const toasts = document.querySelectorAll(".flash-toast");
             toasts.forEach(toast => {
                 setTimeout(() => {
-                        toast.classList.add("fade-out");
-                        toast.addEventListener("animationend", () => {
+                    toast.classList.add("fade-out");
+                    toast.addEventListener("animationend", () => {
                         toast.remove();
                     });
                 }, 4000);
