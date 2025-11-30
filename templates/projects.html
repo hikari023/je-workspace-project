@@ -12,7 +12,9 @@
                     <span class="filter-tab" onclick="filterProjects('completed', this)">Terminés</span>
                 </div>
             </div>
-            <button class="btn-primary">+ Nouveau Projet</button>
+            {% if is_client %}
+                <button class="btn-primary">+ Nouveau Projet</button>
+            {% endif %}
         </div>
 
         <div class="projects-grid">
@@ -71,10 +73,12 @@
             </div>
             {% endfor %}
 
-            <div class="project-card new-project-card">
-                <div class="add-icon">+</div>
-                <p>Créer un projet</p>
-            </div>
+            {% if is_client %}
+                <div class="project-card new-project-card">
+                    <div class="add-icon">+</div>
+                    <p>Créer un projet</p>
+                </div>
+            {% endif %}
 
         </div>
     </div>

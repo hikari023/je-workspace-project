@@ -171,12 +171,20 @@ def dashboard():
 def projects():
     if 'email_utilisateur' not in session:
         return redirect(url_for('login'))
-
+    
     conn = sqlite3.connect(DATABASE)
     cursor = conn.cursor()
+
+    cursor.execute("SELECT id, autorisations FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
+    user_data = cursor.fetchone()
     
-    cursor.execute("SELECT id FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
-    user_id = cursor.fetchone()[0]
+    # 1 = Intervenant 
+    # 2 = Client
+    # 3 = Admin
+    user_id = user_data[0]
+    user_role = user_data[1]
+
+    is_client = (user_role > 1)
 
     query = """
         SELECT 
@@ -246,7 +254,7 @@ def projects():
         
         projects_list.append(project_data)
 
-    return render_template('projects.html', active_page='projects', projects=projects_list, get_gravatar_url=get_gravatar_url)
+    return render_template('projects.html', active_page='projects', projects=projects_list, get_gravatar_url=get_gravatar_url, is_client=is_client)
 
 @app.route('/propositions') # TODO: Rendre fonctionnel ( + relier a la db)
 def proposals():
