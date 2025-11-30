@@ -256,9 +256,76 @@ def projects():
 
     return render_template('projects.html', active_page='projects', projects=projects_list, get_gravatar_url=get_gravatar_url, is_client=is_client)
 
-@app.route('/propositions') # TODO: Rendre fonctionnel ( + relier a la db)
+@app.route('/propositions')
 def proposals():
-    return render_template('proposals.html', active_page='proposals')
+    if 'email_utilisateur' not in session:
+        return redirect(url_for('login'))
+
+    conn = sqlite3.connect(DATABASE)
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT id, autorisations FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
+    user_data = cursor.fetchone()
+
+    user_id = user_data[0]
+    user_role = user_data[1]
+
+    is_client = (user_role > 1)
+
+    # recup les commandes + status
+    query = """
+        SELECT 
+            c.id, 
+            c.objets, 
+            c.tags_intervenants, 
+            cl.nom_complet,
+            c.date_fin,
+            c.status
+        FROM commandes c
+        JOIN client cl ON c.id_client = cl.id
+        WHERE c.id_intervenants = ?
+    """
+    cursor.execute(query, (user_id,))
+    raw_data = cursor.fetchall()
+    conn.close()
+
+    kanban_board = {1: [], 2: [], 3: [], 4: []}
+
+    # row = (id, objets, tags, nom_client, date_fin, status)
+    for row in raw_data:
+        
+        tags_str = row[2] if row[2] else ""
+        tags_list = tags_str.split(',') if tags_str else []
+        
+        status_db = row[5].lower() if row[5] else "brouillon"
+        
+        col_index = 1 # Par défaut : draft
+        
+        if "won" in status_db:
+            col_index = 4
+        elif "nego" in status_db:
+            col_index = 3
+        elif "waiting" in status_db:
+            col_index = 2
+        
+        # Pour le prix pour l'instant c'est po fé
+        prix = "0 €"
+
+        card = {
+            'id': row[0],
+            'titre': row[1],
+            'client': row[3],
+            'tags': tags_list,
+            'prix': prix,
+            'initiale': row[3][0].upper() if row[3] else '?',
+            'date_fin': row[4]
+        }
+
+        kanban_board[col_index].append(card)
+
+    return render_template('proposals.html', 
+                           active_page='proposals', 
+                           board=kanban_board, is_client=is_client)
 
 @app.route('/tinder') # TODO: Rendre fonctionnel ( + relier a la db)
 def tinder():
