@@ -93,7 +93,7 @@ def login():
             print(utilisateur)
             # utilisateur = (id, nom, email, password)
             session["email_utilisateur"] = utilisateur[2]  # email
-            session["nom_utilisateur"] = utilisateur[1] if 'utilisateur' in locals() else nom
+            session["nom_utilisateur"] = utilisateur[1] 
             session["gravatar_url"] = get_gravatar_url(email)
             
             # misceleanous (je sais ça sert fondamentalement à rien mais c'est pour me faire plaisir)
