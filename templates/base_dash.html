@@ -20,9 +20,7 @@
 
             <div class="navbar-right">
                 {% if session.get('email_utilisateur') %}
-                    <span class="navbar-user">
-                        Connecté : <span class="user-highlight">{{ session['email_utilisateur'] }}</span>
-                    </span>
+                    <a class="navbar-link" href="{{ url_for('compte') }}">Mon Compte ({{ session['nom_utilisateur'] }})</a>
                     <a class="navbar-link btn-logout" href="{{ url_for('logout') }}">Se déconnecter</a>
                 {% else %}
                     <a class="navbar-link" href="{{ url_for('login') }}">Se connecter</a>
@@ -56,6 +54,9 @@
             <div class="menu-item" id="theme-toggle" onclick="toggleTheme()">Thème Sombre</div>
             
             <div class="bottom-menu">
+                <a href="{{ url_for('compte') }}" class="menu-item {% if active_page == 'compte' %}active{% endif %}">
+                    Mon Compte
+                </a>
                 <a href="{{ url_for('settings') }}" class="menu-item {% if active_page == 'settings' %}active{% endif %}">Settings</a>
             </div>
         </nav>

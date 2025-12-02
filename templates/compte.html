@@ -1,0 +1,83 @@
+{% extends "base_dash.html" %}
+
+{% block content %}
+<div class="settings-container">
+    <div class="page-header">
+        <h1>Mon Compte</h1>
+        <div class="header-actions">
+            <a href="{{ url_for('settings') }}" class="btn-primary">Modifier le profil</a>
+        </div>
+    </div>
+    
+    <div class="settings-grid" style="grid-template-columns: 1fr;">
+        
+        <div class="settings-card" style="border-left: 5px solid 
+            {% if user[5] == 3 %}#ef4444{% elif user[5] == 1 %}#22c55e{% else %}#3b82f6{% endif %};">
+            
+            <h3>Informations Générales</h3>
+            
+            <div class="profile-edit-section">
+                <div class="avatar-large-edit">
+                    <img src="{{ user[6] }}" alt="Avatar">
+                </div>
+                <div class="profile-text-inputs">
+                    <p style="font-size: 1.5rem; font-weight: 700;">{{ user[1] }}</p>
+                    <p style="color: #4b5563;">{{ user[2] }}</p>
+                    
+                    <p style="margin-top: 15px;">
+                        <strong>Statut : </strong>
+                        {% if user[5] == 3 %}
+                            <span style="color: #ef4444; font-weight: 600;">Administrateur</span>
+                        {% elif user[5] == 1 %}
+                            <span style="color: #22c55e; font-weight: 600;">Membre / Intervenant</span>
+                        {% else %}
+                            <span style="color: #3b82f6; font-weight: 600;">Client</span>
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+            
+            {% if user[4] and user[5] != 2 %}
+            <div class="info-item" style="margin-top: 20px; border-top: 1px solid #e5e7eb; padding-top: 15px;">
+                <h4 style="margin: 0 0 10px; font-size: 1.1rem;">Mes Compétences :</h4>
+                <div class="tags-container">
+                    {% for tag in user[4].split(',') %}
+                        <span class="tag">{{ tag.strip() }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+        </div>
+        
+        {% if user[5] == 3 %}
+            <div class="settings-card danger-zone">
+                <h3>Panneau d'Administration</h3>
+                <p>Supervision globale et gestion de la structure.</p>
+                <div style="display: flex; gap: 10px; margin-top: 15px;">
+                    <a class="btn btn-secondary" href="#">Gérer les Utilisateurs</a>
+                    <a class="btn btn-secondary" href="{{ url_for('projects') }}">Superviser les Projets</a>
+                </div>
+            </div>
+        
+        {% elif user[5] == 1 %}
+            <div class="settings-card" style="border-left: 5px solid #22c55e;">
+                <h3>Espace Intervenant</h3>
+                <p>Accédez à vos missions en cours et aux ressources internes.</p>
+                <div style="display: flex; gap: 10px; margin-top: 15px;">
+                    <a class="btn btn-secondary" href="#">Ressources Intranet</a>
+                    <a class="btn btn-secondary" href="{{ url_for('projects') }}">Accéder à mes Missions</a>
+                </div>
+            </div>
+        
+        {% else %}
+             <div class="settings-card" style="border-left: 5px solid #3b82f6;">
+                <h3>Espace Client</h3>
+                <p>Suivez l'avancement de vos commandes en temps réel.</p>
+                <a class="btn btn-secondary" style="margin-top: 15px;" href="{{ url_for('projects') }}">Voir l'avancement de mes projets</a>
+            </div>
+        {% endif %}
+        
+    </div>
+</div>
+{% endblock %}
