@@ -31,7 +31,7 @@ app = Flask(__name__)
 app.secret_key = "9f6f6bf0b2ff2c66ecfecce096f363dae01313d84891368c423687155451b778"
 
 # =============================
-# FONCTION UTILITAIRE
+# FONCTIONS UTILITAIRES
 # =============================
 def recherche_utilisateur(email, mot_de_passe):
     conn = sqlite3.connect(DATABASE)
@@ -44,6 +44,16 @@ def recherche_utilisateur(email, mot_de_passe):
     conn.close()
     return utilisateur  # soit un tuple, soit None
 
+def get_user_data_full_tuple(email):
+    conn = sqlite3.connect(DATABASE)
+    cursor = conn.cursor()
+    cursor.execute("SELECT id, nom, email, password, tags, autorisations FROM utilisateurs WHERE email = ?", (email,))
+    user_data = cursor.fetchone() 
+    conn.close()
+    if user_data:
+        gravatar_url = get_gravatar_url(user_data[2])
+        return user_data + (gravatar_url,)
+    return None
 
 # =============================
 # PAGE D'ACCUEIL
@@ -83,6 +93,8 @@ def login():
             print(utilisateur)
             # utilisateur = (id, nom, email, password)
             session["email_utilisateur"] = utilisateur[2]  # email
+            session["nom_utilisateur"] = utilisateur[1] if 'utilisateur' in locals() else nom
+            session["gravatar_url"] = get_gravatar_url(email)
             
             # misceleanous (je sais ça sert fondamentalement à rien mais c'est pour me faire plaisir)
             session["devise"] = "eur" # euro ou dollar
@@ -519,7 +531,7 @@ def settings():
                 cursor.execute(
                 """
                     UPDATE utilisateurs 
-                    SET nom = ?, email = ?, tags = ?, mot_de_passe = ? 
+                    SET nom = ?, email = ?, tags = ?, password = ? 
                     WHERE email = ?
                 """, 
                 (nom, email, tags_clean, nouveau_mdp, session['email_utilisateur']))
@@ -571,6 +583,19 @@ def settings():
     
     return redirect(url_for('login'))
 
+
+@app.route("/compte")
+def compte():
+    user_email = session.get("email_utilisateur")
+    if not user_email:
+        return redirect(url_for("login"))
+    
+    user_tuple = get_user_data_full_tuple(user_email)
+    if user_tuple is None:
+        session.pop("email_utilisateur", None)
+        return redirect(url_for("login"))
+    
+    return render_template("compte.html", user=user_tuple, active_page="compte")
 
 # =============================
 # LANCEMENT SERVEUR
