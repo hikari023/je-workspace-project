@@ -1,0 +1,133 @@
+{% extends "base_dash.html" %}
+
+{% block content %}
+<div class="projects-container client-projects">
+    <div class="page-header">
+        <div class="header-left">
+            <div class="eyebrow">Espace client</div>
+            <h1>Vos demandes de projet</h1>
+            <p class="muted">Formulez de nouvelles demandes, suivez vos statuts et identifiez rapidement les tags à prioriser.</p>
+        </div>
+        <a class="btn-primary" href="#request-form">+ Nouvelle demande</a>
+    </div>
+
+    <div class="client-projects-grid">
+        <section class="card request-card" id="request-form">
+            <div class="section-heading">
+                <div>
+                    <div class="eyebrow">Formulaire</div>
+                    <h2>Décrire votre besoin</h2>
+                    <p class="muted">Un titre clair, une courte description et quelques tags suffisent pour démarrer.</p>
+                </div>
+                <div class="pill">Client : {{ client_nom }}</div>
+            </div>
+
+            <form method="POST" class="request-form">
+                <div class="form-grid">
+                    <label class="form-field">
+                        <span>Titre du projet *</span>
+                        <input type="text" name="titre" placeholder="Refonte site vitrine, développement d'une API..." required>
+                    </label>
+                    <label class="form-field">
+                        <span>Date souhaitée de livraison</span>
+                        <input type="date" name="date_fin">
+                    </label>
+                </div>
+
+                <label class="form-field">
+                    <span>Description</span>
+                    <textarea name="description" rows="4" placeholder="Quelques lignes sur le contexte, les objectifs, les contraintes..."></textarea>
+                </label>
+
+                <div class="form-grid">
+                    <label class="form-field">
+                        <span>Tags</span>
+                        <input type="text" name="tags" placeholder="marketing, mobile, urgent">
+                        <small class="muted">Séparez vos mots-clés par des virgules pour mieux suivre les priorités.</small>
+                    </label>
+                    <label class="form-field">
+                        <span>Statut initial</span>
+                        <select name="status">
+                            {% for key, data in status_map.items() %}
+                                <option value="{{ key }}">{{ data.label }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                </div>
+
+                <div class="actions-row">
+                    <button type="submit" class="btn-primary">Envoyer la demande</button>
+                    <span class="muted">Vous pourrez suivre l'évolution par statut et par tag ci-dessous.</span>
+                </div>
+            </form>
+        </section>
+
+        <section class="card insights-card">
+            <div class="section-heading">
+                <div>
+                    <div class="eyebrow">Synthèse</div>
+                    <h3>Vue d'ensemble</h3>
+                </div>
+            </div>
+
+            <div class="status-insights">
+                {% for key, data in status_map.items() %}
+                    <div class="status-chip {{ data.color }}">
+                        <span class="chip-label">{{ data.label }}</span>
+                        <span class="chip-count">{{ status_board[key]|length }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="tag-cloud">
+                {% if tag_counter %}
+                    {% for tag, count in tag_counter.items() %}
+                        <span class="tag-pill">{{ tag }} <span class="tag-count">×{{ count }}</span></span>
+                    {% endfor %}
+                {% else %}
+                    <p class="muted">Ajoutez des tags pour retrouver vos demandes plus vite.</p>
+                {% endif %}
+            </div>
+        </section>
+    </div>
+
+    <div class="status-board">
+        {% for key, data in status_map.items() %}
+        <div class="status-column">
+            <div class="column-header">
+                <div>
+                    <span class="col-eyebrow">{{ data.label }}</span>
+                    <h3>{{ status_board[key]|length }} demande{{ 's' if status_board[key]|length > 1 else '' }}</h3>
+                </div>
+                <span class="status-dot {{ data.color }}"></span>
+            </div>
+
+            {% if status_board[key] %}
+                {% for card in status_board[key] %}
+                <article class="status-card">
+                    <div class="card-top">
+                        <span class="status-badge {{ data.color }}">{{ data.label }}</span>
+                        {% if card.date_fin %}<span class="duedate">Échéance : {{ card.date_fin }}</span>{% endif %}
+                    </div>
+                    <h4>{{ card.titre }}</h4>
+                    {% if card.description %}
+                        <p class="muted">{{ card.description }}</p>
+                    {% endif %}
+                    <div class="tag-row">
+                        {% for tag in card.tags %}
+                            <span class="tag">{{ tag }}</span>
+                        {% else %}
+                            <span class="tag muted-tag">Sans tag</span>
+                        {% endfor %}
+                    </div>
+                    <a class="mini-link" href="{{ url_for('projects', p=card.id) }}">Voir la fiche →</a>
+                </article>
+                {% endfor %}
+            {% else %}
+                <div class="empty-col">Aucune demande dans cette colonne pour le moment.</div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

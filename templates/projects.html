@@ -13,7 +13,7 @@
                 </div>
             </div>
             {% if is_client %}
-                <button class="btn-primary">+ Nouveau Projet</button>
+                <button class="btn-primary" onclick="goToProjectCreation()">+ Nouveau Projet</button>
             {% endif %}
         </div>
 
@@ -77,7 +77,7 @@
             {% endfor %}
 
             {% if is_client %}
-                <div class="project-card new-project-card">
+                <div class="project-card new-project-card" onclick="goToProjectCreation()">
                     <div class="add-icon">+</div>
                     <p>Créer un projet</p>
                 </div>
@@ -109,6 +109,15 @@
                 newProjectCard.style.display = 'flex';
             }
         }
+    }
+
+    function goToProjectCreation() {
+        const requestForm = document.getElementById('request-form');
+        if (requestForm) {
+            requestForm.scrollIntoView({ behavior: 'smooth' });
+            return;
+        }
+        window.location.href = '{{ url_for('projects') }}#request-form';
     }
 </script>
 {% endblock %}

@@ -18,7 +18,7 @@
             </div>
         </div>
         <div class="header-actions">
-            <button class="btn-primary">✎ Modifier</button>
+            <a class="btn-primary" href="#edit-form">✎ Modifier</a>
         </div>
     </div>
 
@@ -50,7 +50,11 @@
             <div class="detail-card">
                 <h3>Notes & Description</h3>
                 <div class="desc-content">
-                    <p>[ ! ] Bon en gros ici je sais pas où on va mettre les infos qui sont sensé aller à cet endroit mais en vrai c'est pratique</p>
+                    {% if p.description %}
+                        <p>{{ p.description }}</p>
+                    {% else %}
+                        <p class="empty-msg">Aucune description n'a encore été fournie pour ce projet.</p>
+                    {% endif %}
                 </div>
             </div>
 
@@ -89,6 +93,39 @@
                 <div class="avatar-stack" style="margin-top: 10px;">
                     <div class="avatar-tiny" style="background: #ffc107; color:#333;">You</div>
                 </div>
+            </div>
+
+            <div class="detail-card" id="edit-form">
+                <h3>Modifier la demande</h3>
+                <form method="POST" class="request-form">
+                    <label class="form-field">
+                        <span>Titre du projet *</span>
+                        <input type="text" name="titre" value="{{ p.titre }}" required>
+                    </label>
+                    <label class="form-field">
+                        <span>Date souhaitée de livraison</span>
+                        <input type="date" name="date_fin" value="{{ p.date_fin }}">
+                    </label>
+                    <label class="form-field">
+                        <span>Description</span>
+                        <textarea name="description" rows="3">{{ p.description }}</textarea>
+                    </label>
+                    <label class="form-field">
+                        <span>Tags</span>
+                        <input type="text" name="tags" value="{{ p.tags | join(', ') }}" placeholder="marketing, mobile, urgent">
+                    </label>
+                    <label class="form-field">
+                        <span>Statut</span>
+                        <select name="status">
+                            {% for key, label in status_map.items() %}
+                                <option value="{{ key }}" {% if key == p.status_key %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    <div class="actions-row">
+                        <button type="submit" class="btn-primary">Enregistrer les modifications</button>
+                    </div>
+                </form>
             </div>
 
         </div>
