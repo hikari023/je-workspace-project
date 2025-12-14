@@ -2,13 +2,27 @@
 
 {% block content %}
     <div class="tinder-wrapper">
+        
+        <div style="width: 360px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h2 style="margin:0; font-size: 18px; color: #4b5563;">
+                {% if current_project_title %}
+                    🔥 Swipe : {{ current_project_title }}
+                {% else %}
+                    🔥 Mode Swipe
+                {% endif %}
+            </h2>
+            <a href="{{ url_for('intervenants') }}" class="btn-secondary" style="text-decoration: none; font-size: 13px; padding: 6px 12px;">
+                📋 Retour
+            </a>
+        </div>
+
         <div class="card-stack" id="card-stack">
             
             {% if next_prospect %}
             <div class="prospect-card next-card">
                  <div class="card-header-img"></div>
                  <div class="card-body" style="padding: 40px; text-align: center;">
-                    <p style="color: #9ca3af;">Chargement du prochain...</p>
+                    <p style="color: #9ca3af;">Chargement...</p>
                  </div>
             </div>
             {% endif %}
@@ -22,25 +36,39 @@
                 </div>
                 
                 <div class="card-body">
-                    
                     <div class="card-intro">
                         <h2>{{ current_prospect.nom }}</h2>
                         <p class="role">{{ current_prospect.role }}</p>
                     </div>
                     
                     <div class="tags-container">
-                        <span class="tag">#SaaS</span>
-                        <span class="tag">#HighPotential</span>
-                        <span class="tag">#ÀContacter</span>
+                        {% if current_prospect.tags %}
+                            {% for tag in current_prospect.tags[:4] %}
+                                <span class="tag">#{{ tag }}</span>
+                            {% endfor %}
+                            {% if current_prospect.tags|length > 4 %}
+                                <span class="tag">+{{ current_prospect.tags|length - 4 }}</span>
+                            {% endif %}
+                        {% else %}
+                            <span class="tag" style="background:none; border:none; color:#999;">Aucun tag</span>
+                        {% endif %}
                     </div>
 
                     <p class="bio">{{ current_prospect.description }}</p>
                 </div>
             </div>
+
             {% else %}
-            <div class="empty-state" style="margin-top: 150px;">
-                <p>🎉 Tous les prospects ont été swipés pour aujourd'hui !</p>
-                <p>Revenez demain ou ajustez vos filtres.</p>
+            <div class="empty-state" style="margin-top: 100px; padding: 20px;">
+                <div style="font-size: 50px; margin-bottom: 20px;">🎉</div>
+                <h3 style="color: #374151; margin-bottom: 10px;">Terminé !</h3>
+                <p style="color: #6b7280; margin-bottom: 30px;">Vous avez vu tous les candidats pour ce projet.</p>
+                
+                <div style="display: flex; gap: 10px; justify-content: center;">
+                    <a href="{{ url_for('intervenants') }}" class="btn-secondary" style="text-decoration: none; padding: 10px 20px; border-radius: 8px; border: 1px solid #d1d5db; color: #374151;">
+                        Retour liste
+                    </a>
+                </div>
             </div>
             {% endif %}
 
@@ -56,36 +84,42 @@
     </div>
 
     <script>
-        const API_URL = "{{ url_for('tinder_action', prospect_user_id=0, action='ACTION') }}".replace('0/ACTION', '');
+        // Récupération sécurisée des variables Python
+        const PROJECT_ID = "{{ current_project_id|default('') }}";
+        const API_BASE_URL = "{{ url_for('tinder_action', target_id=0, action='ACTION') }}".replace('0/ACTION', '');
         const ACTIVE_CARD = document.getElementById('active-card');
 
         function handleAction(action) {
             if (!ACTIVE_CARD) return;
 
-            const prospectId = ACTIVE_CARD.dataset.prospectId;
+            const targetId = ACTIVE_CARD.dataset.prospectId;
             const cardElement = ACTIVE_CARD;
             
-            cardElement.style.transition = 'transform 0.5s ease-out, opacity 0.5s ease-out';
+            // 1. Animation visuelle
+            cardElement.style.transition = 'transform 0.4s ease-out, opacity 0.4s ease-out';
             if (action === 'LIKE') {
-                cardElement.style.transform = 'translate(400px, -100px) rotate(20deg)';
-                cardElement.style.opacity = '0';
+                cardElement.style.transform = 'translate(400px, -50px) rotate(20deg)';
             } else {
-                cardElement.style.transform = 'translate(-400px, -100px) rotate(-20deg)';
-                cardElement.style.opacity = '0';
+                cardElement.style.transform = 'translate(-400px, -50px) rotate(-20deg)';
             }
+            cardElement.style.opacity = '0';
 
-            fetch(`${API_URL}${prospectId}/${action}`, {
+            // 2. Appel API (avec project_id dans le body)
+            fetch(`${API_BASE_URL}${targetId}/${action}`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' }
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ project_id: PROJECT_ID })
             })
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
+                    // Rechargement pour afficher le suivant
                     setTimeout(() => {
                         window.location.reload(); 
-                    }, 500); 
+                    }, 300); 
                 } else {
-                    console.error("Erreur lors de l'action:", data.message);
+                    console.error("Erreur action:", data.message);
+                    // Annuler l'animation si erreur
                     cardElement.style.transform = 'translate(0, 0)';
                     cardElement.style.opacity = '1';
                 }

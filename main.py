@@ -99,6 +99,27 @@ def ensure_project_tables(cursor):
         """
     )
 
+def ensure_interaction_table(cursor):
+    # On ajoute project_id
+    cursor.execute("""--sql
+        CREATE TABLE IF NOT EXISTS interactions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            swiper_id INTEGER,
+            target_id INTEGER,
+            project_id INTEGER,  -- NOUVEAU : Lien avec le projet
+            action TEXT,
+            target_type TEXT,
+            timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(swiper_id, target_id, project_id) -- Unicité par projet
+        )
+    """)
+    
+    # Migration "à la volée" si la colonne manque (pour éviter de supprimer ta DB)
+    cursor.execute("PRAGMA table_info(interactions)")
+    cols = [col[1] for col in cursor.fetchall()]
+    if 'project_id' not in cols:
+        cursor.execute("ALTER TABLE interactions ADD COLUMN project_id INTEGER")
+
 
 # =============================
 # PAGE D'ACCUEIL
@@ -271,7 +292,7 @@ def projects():
         res = cursor.fetchone()
         
         print(session)
-        if not res or session["email_utilisateur"] not in res:
+        if ((not res) or (session["email_utilisateur"] not in res)) and (res[0] is not None):
             flash("Accès refusé", "danger")
             return redirect(url_for('projects'))
 
@@ -476,7 +497,7 @@ def projects():
                 client_nom=client_nom,
             )
 
-        query = """
+        query = """--sql
             SELECT
                 c.id,
                 c.objets,
@@ -699,71 +720,126 @@ def chat():
                            active_contact_name=active_contact_name,
                            selected_id=other_user_id)
 
-@app.route('/tinder/action/<int:prospect_user_id>/<action>', methods=['POST'])
-def tinder_action(prospect_user_id, action):
+
+@app.route('/tinder/action/<int:target_id>/<action>', methods=['POST'])
+def tinder_action(target_id, action):
     if 'email_utilisateur' not in session:
         return jsonify({'success': False, 'message': 'Non authentifié'}), 401
 
-    if action not in ['LIKE', 'PASS']:
-        return jsonify({'success': False, 'message': 'Action non valide'}), 400
+    data = request.get_json()
+    project_id = data.get('project_id')
 
-    if 'swipable_ids' in session:
-        swipable_ids = session['swipable_ids']
-        if prospect_user_id in swipable_ids:
-            new_ids = [p_id for p_id in swipable_ids if p_id != prospect_user_id]
-            session['swipable_ids'] = new_ids
+    try:
+        project_id = int(project_id)
+    except (ValueError, TypeError):
+        return jsonify({'success': False, 'message': 'Project ID invalide'}), 400
+
+    conn = sqlite3.connect(DATABASE, timeout=10)
+    cursor = conn.cursor()
+    
+    try:
+        ensure_interaction_table(cursor)
+
+        cursor.execute("SELECT id FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
+        res = cursor.fetchone()
+        if not res:
+            return jsonify({'success': False, 'message': 'Utilisateur introuvable'}), 404
         
-    return jsonify({'success': True, 'action': action})
+        my_id = res[0]
+        cursor.execute("""--sql
+            INSERT INTO interactions (swiper_id, target_id, project_id, action, target_type)
+            VALUES (?, ?, ?, ?, 'USER')
+        """, (my_id, target_id, project_id, action))
+        
+        conn.commit()
+        return jsonify({'success': True})
 
-def calcul_match():
-    return 0
+    except sqlite3.IntegrityError:
+        return jsonify({'success': True, 'info': 'Doublon'})
 
-@app.route('/tinder', methods=['GET'])
+    except Exception as e:
+        return jsonify({'success': False, 'message': str(e)}), 500
+
+    finally:
+        conn.close()
+
+@app.route('/tinder')
 def tinder():
     if 'email_utilisateur' not in session:
         return redirect(url_for('login'))
 
+    project_id = request.args.get('p')
+    
+    if not project_id:
+        flash("Aucun projet sélectionné pour le swipe.", "warning")
+        return redirect(url_for('intervenants'))
+
     conn = sqlite3.connect(DATABASE)
     cursor = conn.cursor()
-    
-    cursor.execute("SELECT id FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
-    user_id = cursor.fetchone()[0]
+    ensure_interaction_table(cursor)
 
-    query_all_prospects = """--sql
-        SELECT id FROM utilisateurs 
-        WHERE autorisations == 1 AND id != ?
+    my_email = session['email_utilisateur']
+    cursor.execute("SELECT id, autorisations FROM utilisateurs WHERE email = ?", (my_email,))
+    user_data = cursor.fetchone()
+    my_id = user_data[0]
+    
+    cursor.execute("SELECT objets, tags_intervenants FROM commandes WHERE id = ?", (project_id,))
+    project_data = cursor.fetchone()
+    
+    if not project_data:
+        conn.close()
+        return redirect(url_for('intervenants'))
+        
+    project_title = project_data[0]
+    p_tags_str = project_data[1] if project_data[1] else ""
+    p_req_set = set([k.strip().lower() for k in p_tags_str.split(',') if k.strip()])
+
+    candidates = []
+
+    query_users = """--sql
+        SELECT id, nom, tags FROM utilisateurs 
+        WHERE autorisations = 1
+          AND id NOT IN (
+              SELECT target_id FROM interactions 
+              WHERE swiper_id = ? AND project_id = ?
+          )
     """
-    cursor.execute(query_all_prospects, (user_id,))
-    session['swipable_ids'] = [row[0] for row in cursor.fetchall()]
-        
-    swipable_ids = session.get('swipable_ids', [])
-    current_prospect = None
-    
-    if swipable_ids:
-        # On prend le premier ID disponible dans la liste de session
-        current_prospect_id = swipable_ids[0]
-        
-        # Récupérer les données de cet utilisateur/client
-        cursor.execute("""--sql
-            SELECT nom, autorisations 
-            FROM utilisateurs WHERE id = ?
-        """, (current_prospect_id,))
-        user_data = cursor.fetchone()
-        
-        if user_data:
-            current_prospect = {
-                'id': current_prospect_id,
-                'nom': user_data[0],
-                'role': f"Prospecteur",
-                'description': "ligne d'information à ajouter dans la BDD", 
-                'taux_match': calcul_match(), 
-                'initiales': user_data[0][:2].upper() if user_data[0] else "?"
-            }
-        
-    conn.close()
-    
-    return render_template('tinder.html', current_prospect=current_prospect)
+    cursor.execute(query_users, (my_id, project_id))
+    users = cursor.fetchall()
 
+    for u in users:
+        u_id, u_nom, u_tags = u
+        
+        u_tags_str = u_tags if u_tags else ""
+        u_tags_set = set([k.strip().lower() for k in u_tags_str.split(',') if k.strip()])
+
+        common = len(u_tags_set.intersection(p_req_set))
+        required = len(p_req_set)
+        
+        match_score = int((common / required) * 100) if required > 0 else 100
+
+        candidates.append({
+            'id': u_id,
+            'nom': u_nom,
+            'role': "Intervenant",
+            'description': "Pas de bio renseignée.", # TODO en vra ça peut aussi être un truc à rajouter
+            'taux_match': match_score,
+            'initiales': u_nom[:2].upper() if u_nom else "?",
+            'tags': list(u_tags_set)
+        })
+
+    conn.close()
+
+    candidates.sort(key=lambda x: x['taux_match'], reverse=True)
+
+    current_prospect = candidates[0] if candidates else None
+    next_prospect = True if len(candidates) > 1 else False
+    
+    return render_template('tinder.html', 
+                           current_prospect=current_prospect, 
+                           next_prospect=next_prospect,
+                           current_project_id=project_id,
+                           current_project_title=project_title)
 
 @app.route('/invoices') # TODO: Rendre fonctionnel ( + relier a la db)
 def invoices():
@@ -864,6 +940,158 @@ def compte():
     
     return render_template("compte.html", user=user_tuple, active_page="compte")
 
+@app.route('/intervenants')
+def intervenants():
+    if 'email_utilisateur' not in session:
+        return redirect(url_for('login'))
+
+    conn = sqlite3.connect(DATABASE)
+    cursor = conn.cursor()
+    cursor.execute("SELECT id, autorisations, tags FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
+    user_data = cursor.fetchone()
+    
+    if not user_data:
+        conn.close()
+        return redirect(url_for('login'))
+
+    my_id = user_data[0]
+    my_auth = user_data[1]
+    my_tags_raw = user_data[2] if user_data[2] else ""
+    my_competencies_set = set([k.strip().lower() for k in my_tags_raw.split(',') if k.strip()])
+    suggested_projects = []
+
+    # --- INTERVENANT ---
+    if my_auth == 1:
+        query_projects = """--sql
+            SELECT 
+                c.id, 
+                c.objets, 
+                c.tags_intervenants, 
+                c.description, 
+                u.nom 
+            FROM commandes c
+            LEFT JOIN utilisateurs u ON c.id_client = u.id
+            WHERE c.id_intervenants IS NULL 
+              AND c.status = 'waiting'
+        """
+        cursor.execute(query_projects)
+        available_projects = cursor.fetchall()
+        
+        for project in available_projects:
+            p_id, p_objet, p_tags, p_desc, client_name = project
+            p_tags_str = p_tags if p_tags else ""
+            project_tags_set = set([k.strip().lower() for k in p_tags_str.split(',') if k.strip()])
+            
+            # --- ALGORITHME DE MATCHING ---
+            common_tags_set = my_competencies_set.intersection(project_tags_set)
+            nb_common = len(common_tags_set)
+            nb_required = len(project_tags_set)
+
+            if nb_required > 0:
+                match_score = int((nb_common / nb_required) * 100)
+            else:
+                match_score = 100 
+            
+            suggested_projects.append({
+                'id': p_id,
+                'title': p_objet,
+                'client_name': client_name if client_name else "Client Inconnu",
+                'description': p_desc if p_desc else "Pas de description disponible.",
+                'score': match_score,
+                'common_tags': ", ".join(list(common_tags_set)) 
+            })
+        suggested_projects.sort(key=lambda x: x['score'], reverse=True)
+
+    client_view_data = []
+
+    # --- CLIENT ---
+    if my_auth == 2:
+        my_id_str = str(my_id)
+        
+        query_managed_clients = """
+            SELECT id, nom_complet
+            FROM Client
+            WHERE ids_responsables = ? 
+            OR ids_responsables LIKE ? 
+            OR ids_responsables LIKE ?
+            OR ids_responsables LIKE ?
+        """
+        params = (
+            my_id_str,
+            my_id_str + ',%',
+            '%,' + my_id_str + ',%',
+            '%,' + my_id_str
+        )
+
+        cursor.execute(query_managed_clients, params)
+        res = cursor.fetchall()
+        clients_map = {row[0]: row[1] for row in res}
+        managed_client_ids = list(clients_map.keys())
+
+        if managed_client_ids:
+
+            placeholders = ','.join('?' for _ in managed_client_ids)
+            
+            query_my_projects = f"""--sql
+                SELECT id, objets, tags_intervenants, id_client
+                FROM commandes 
+                WHERE id_client IN ({placeholders}) 
+                AND status = 'waiting' 
+                AND id_intervenants IS NULL
+            """
+            
+            cursor.execute(query_my_projects, tuple(managed_client_ids))
+            my_projects = cursor.fetchall()
+            query_intervenants = "SELECT id, nom, tags FROM utilisateurs WHERE autorisations = 1"
+            cursor.execute(query_intervenants)
+            all_intervenants = cursor.fetchall()
+            
+            for project in my_projects:
+                p_id, p_objet, p_tags_str, p_client_id = project
+                
+                current_company_name = clients_map.get(p_client_id, "Entreprise Inconnue")
+                p_tags_str = p_tags_str if p_tags_str else ""
+                required_tags_set = set([k.strip().lower() for k in p_tags_str.split(',') if k.strip()])
+                candidates_for_this_project = []
+                
+                for inter in all_intervenants:
+                    i_id, i_nom, i_tags_str = inter
+                    
+                    i_tags_str = i_tags_str if i_tags_str else ""
+                    intervenant_tags_set = set([k.strip().lower() for k in i_tags_str.split(',') if k.strip()])
+                    
+                    common_tags = required_tags_set.intersection(intervenant_tags_set)
+                    nb_common = len(common_tags)
+                    nb_required = len(required_tags_set)
+                    
+                    if nb_required > 0:
+                        score = int((nb_common / nb_required) * 100)
+                    else:
+                        score = 100 
+                    
+                    candidates_for_this_project.append({
+                        'id': i_id,
+                        'nom': i_nom,
+                        'initiales': i_nom[:2].upper() if i_nom else "?",
+                        'score': score,
+                        'common_tags': ", ".join(list(common_tags)) if common_tags else "Aucun"
+                    })
+                
+                candidates_for_this_project.sort(key=lambda x: x['score'], reverse=True)
+                client_view_data.append({
+                    'project_id': p_id,
+                    'project_title': p_objet,
+                    'client_name': current_company_name,
+                    'required_tags': p_tags_str,
+                    'candidates': candidates_for_this_project
+                })
+    conn.close()
+
+    return render_template('intervenants.html', 
+                            active_page='intervenants', 
+                            my_auth=my_auth,
+                            projects=suggested_projects,
+                            client_data=client_view_data)
 # =============================
 # LANCEMENT SERVEUR
 # =============================

@@ -356,6 +356,34 @@ input:checked + .slider:before { transform: translateX(26px); }
 .avatar-stack:hover .avatar-tiny {transform: translateY(-3px);z-index: 10;}
 .avatar-small { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 13px; font-weight: 700; object-fit: cover; flex-shrink: 0; box-shadow: 0 2px 5px rgba(0,0,0,0.15); border: 2px solid #fff; margin-right: 10px; }
 @media (max-width: 900px) { .detail-grid { grid-template-columns: 1fr; } }
+/* --- CSS INTERVENANTS / MATCHING (Compact) --- */
+.intervenants-wrapper{max-width:1200px;margin:0 auto;padding:20px}
+.intervenants-wrapper *{box-sizing:border-box}
+.match-list-container, .candidates-scroll-container{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:20px;margin-top:20px}
+.project-matching-section{background:#fff;padding:25px;border-radius:12px;margin-bottom:30px;border:1px solid #e5e7eb;box-shadow:0 2px 5px rgba(0,0,0,.05)}
+.section-header-client{border-bottom:1px solid #f3f4f6;margin-bottom:15px;padding-bottom:15px}
+.header-top-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.header-top-row h3{margin:0;font-size:1.2rem;color:#1f2937}
+.company-badge{background:#0ea5e9;color:#fff;padding:3px 8px;border-radius:6px;font-size:.75em;font-weight:700}
+.tags-required-container{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.85em;color:#6b7280}
+.tags-list{display:flex;gap:5px;flex-wrap:wrap}
+.tag-pill{background:#f3f4f6;border:1px solid #d1d5db;color:#374151;padding:2px 8px;border-radius:12px;font-size:.85em;font-weight:600}
+.match-card{background:#fff;border-radius:12px;padding:20px;position:relative;box-shadow:0 2px 8px rgba(0,0,0,.08);transition:.2s}
+.match-card:hover{transform:translateY(-3px);box-shadow:0 5px 15px rgba(0,0,0,.1)}
+.candidate-mini-card{display:flex;flex-direction:column;justify-content:space-between;text-align:center;height:100%;border:1px solid #e5e7eb;background:#f9fafb}
+.candidate-mini-card:hover{border-color:#10b981;background:#fff}
+.avatar-large{width:60px;height:60px;margin:0 auto 10px;border-radius:50%;background:#1f2937;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.2em}
+.match-score-pill{position:absolute;top:10px;right:10px;padding:3px 8px;border-radius:10px;color:#fff;font-weight:700;font-size:.75em;z-index:2}
+.candidate-mini-card h4{margin:5px 0;color:#111827;font-size:1.1em}
+.match-details{font-size:.85em;color:#6b7280;margin-bottom:15px}
+.btn-view-profile{display:block;width:100%;padding:10px 0;margin-top:auto;background:#10b981;color:#fff;text-align:center;border-radius:6px;text-decoration:none;font-weight:600;border:none;cursor:pointer;transition:.2s}
+.btn-view-profile:hover{background:#059669}
+.empty-state{text-align:center;padding:40px;background:#f9fafb;border:2px dashed #e5e7eb;border-radius:12px;color:#6b7280}
+.header-with-action {display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; flex-wrap: wrap; gap: 15px;}
+.btn-tinder-mode { background: linear-gradient(45deg, #ff6b6b, #ee5253); color: white; padding: 10px 20px; border-radius: 50px; text-decoration: none; font-weight: 700; font-size: 0.9em; box-shadow: 0 4px 10px rgba(238, 82, 83, 0.3); transition: transform 0.2s, box-shadow 0.2s; display: inline-flex; align-items: center; gap: 8px;}
+.btn-tinder-mode:hover {transform: translateY(-2px);box-shadow: 0 6px 15px rgba(238, 82, 83, 0.4);color: white;}
+.btn-tinder-mini { background: linear-gradient(45deg, #ff6b6b, #ee5253); color: white; padding: 6px 12px; border-radius: 20px; text-decoration: none; font-size: 0.85em; font-weight: 700; box-shadow: 0 2px 5px rgba(238, 82, 83, 0.3); transition: transform 0.2s; white-space: nowrap;}
+.btn-tinder-mini:hover { transform: scale(1.05); color: white; box-shadow: 0 4px 8px rgba(238, 82, 83, 0.4);}
 
 /* =========================================
    DARK MODE 
@@ -417,3 +445,13 @@ body.dark-mode .flash-toast.alert-warning .flash-icon::before{color:#d29922}
 body.dark-mode .flash-toast.alert-info{border-left-color:#58a6ff}
 body.dark-mode .flash-toast.alert-info .flash-icon::before{color:#58a6ff}
 body.dark-mode .avatar-small { border-color: #404040; box-shadow: none;}
+/* --- DARK MODE --- */
+body.dark-mode .project-matching-section{background:#2d2d2d;border-color:#444}
+body.dark-mode .match-card, body.dark-mode .candidate-mini-card{background:#303030;border-color:#444}
+body.dark-mode .candidate-mini-card:hover{background:#383838;border-color:#10b981}
+body.dark-mode .section-header-client{border-color:#444}
+body.dark-mode .header-top-row h3, body.dark-mode .candidate-mini-card h4{color:#fff}
+body.dark-mode .tag-pill{background:#383838;border-color:#555;color:#e0e0e0}
+body.dark-mode .tags-required-container, body.dark-mode .match-details{color:#aaa}
+body.dark-mode .empty-state{background:#2d2d2d;border-color:#444;color:#aaa}
+body.dark-mode .btn-tinder-mode {box-shadow: 0 4px 10px rgba(238, 82, 83, 0.2);}

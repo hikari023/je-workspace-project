@@ -1,0 +1,96 @@
+    {% extends "base_dash.html" %}
+
+    {% block content %}
+
+    <div class="intervenants-wrapper">
+        
+        <div class="header-with-action">
+            <h2 class="page-title" style="margin: 0;">
+                {% if my_auth == 1 %}
+                    Projets disponibles pour vous
+                {% elif my_auth == 2 %}
+                    Meilleurs profils pour vos projets
+                {% else %}
+                    Dashboard
+                {% endif %}
+            </h2>
+        </div>
+        
+        {% if my_auth == 1 %}
+            <div class="match-list-container">
+                {% for project in projects %}
+                    <div class="match-card project-card">
+                        <div class="match-score-pill">{{ project.score }}% Match</div>
+                        <h3>{{ project.title }}</h3>
+                    </div>
+                {% endfor %}
+            </div>
+
+    {% elif my_auth == 2 %}
+            
+            {% if client_data %}
+                {% for data in client_data %}
+                    
+                    <div class="project-matching-section">
+                        
+                        <div class="section-header-client">
+                            <div class="header-top-row">
+                                <h3>📂 {{ data.project_title }}</h3>
+                                <span class="company-badge">🏢 {{ data.client_name }}</span>
+                                <a href="{{ url_for('tinder', p=data.project_id) }}" class="btn-tinder-mini">
+                                Swipe
+                            </a>
+                            </div>
+                            <div class="tags-required-container">
+                                <span class="tags-label">Compétences requises :</span>
+                                <div class="tags-list">
+                                    {% if data.required_tags %}
+                                        {% for tag in data.required_tags.split(',') %}
+                                            {% if tag.strip() %}
+                                                <span class="tag-pill">{{ tag.strip() }}</span>
+                                            {% endif %}
+                                        {% endfor %}
+                                    {% else %}
+                                        <span class="no-tags">Aucun tag spécifié</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="candidates-scroll-container">
+                            {% for candidate in data.candidates %}
+                            <div class="match-card candidate-mini-card">
+                                
+                                <div class="match-score-pill small" style="background-color: 
+                                    {% if candidate.score == 100 %}#22c55e{% elif candidate.score >= 50 %}#f59e0b{% else %}#ef4444{% endif %};">
+                                    {{ candidate.score }}%
+                                </div>
+                                
+                                <div class="avatar-large" style="width: 50px; height: 50px; font-size: 18px; margin-bottom: 5px;">
+                                    {{ candidate.initiales }}
+                                </div>
+                                
+                                <h4>{{ candidate.nom }}</h4>
+                                
+                                <p class="match-details">
+                                    <small>Match : {{ candidate.common_tags }}</small>
+                                </p>
+
+                                <a href="#" class="btn-view-profile">Voir le profil</a>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <hr class="divider">
+                {% endfor %}
+            {% else %}
+                <div class="empty-state">
+                    <p>Vous n'avez aucun projet en attente ('waiting').</p>
+                    <p>Créez une commande pour voir les suggestions !</p>
+                </div>
+            {% endif %}
+
+        {% endif %}
+    </div>
+
+    {% endblock %}
