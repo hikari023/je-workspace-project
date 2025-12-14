@@ -1,83 +1,100 @@
 {% extends "base_dash.html" %}
 
 {% block content %}
-
-<!-- C'est vraiment juste un placeholder pour l'instant -->
-<!-- C'est juste histoire d'avoir une idée du look qu'on pourrait avoir-->
-
-
     <div class="tinder-wrapper">
-        
-        <div class="card-stack">
+        <div class="card-stack" id="card-stack">
             
+            {% if next_prospect %}
             <div class="prospect-card next-card">
-                <div class="card-header-img" style="background: linear-gradient(135deg, #2b5876 0%, #4e4376 100%);"></div>
-                <div class="card-body">
-                    <h2>Sophie Martin</h2>
-                    <p class="role">CTO @ TechSolutions</p>
-                </div>
+                 <div class="card-header-img"></div>
+                 <div class="card-body" style="padding: 40px; text-align: center;">
+                    <p style="color: #9ca3af;">Chargement du prochain...</p>
+                 </div>
             </div>
+            {% endif %}
 
-            <div class="prospect-card active-card" id="currentCard">
+            {% if current_prospect %}
+            <div class="prospect-card active-card" data-prospect-id="{{ current_prospect.id }}" id="active-card">
+                
                 <div class="card-header-img">
-                    <div class="prospect-avatar">TB</div>
-                    <div class="match-rate">95% Match</div>
+                    <div class="prospect-avatar">{{ current_prospect.initiales }}</div>
+                    <span class="match-rate">Match: {{ current_prospect.taux_match }}%</span>
                 </div>
                 
                 <div class="card-body">
+                    
                     <div class="card-intro">
-                        <h2>Thomas Bernard <span class="age">42</span></h2>
-                        <p class="role">Directeur Marketing @ GlobalCorp</p>
-                        <p class="location">📍 Paris, France</p>
+                        <h2>{{ current_prospect.nom }}</h2>
+                        <p class="role">{{ current_prospect.role }}</p>
                     </div>
-
+                    
                     <div class="tags-container">
-                        <span class="tag">SaaS</span>
-                        <span class="tag">B2B</span>
-                        <span class="tag">Growth</span>
+                        <span class="tag">#SaaS</span>
+                        <span class="tag">#HighPotential</span>
+                        <span class="tag">#ÀContacter</span>
                     </div>
 
-                    <div class="bio">
-                        <p>"Cherche à optimiser nos campagnes d'acquisition pour Q4. Intéressé par l'automatisation."</p>
-                    </div>
-                </div>
-
-                <div class="tinder-actions">
-                    <button class="action-btn pass" onclick="swipe('left')">✕</button>
-                    <button class="action-btn info">i</button>
-                    <button class="action-btn like" onclick="swipe('right')">♥</button>
+                    <p class="bio">{{ current_prospect.description }}</p>
                 </div>
             </div>
+            {% else %}
+            <div class="empty-state" style="margin-top: 150px;">
+                <p>🎉 Tous les prospects ont été swipés pour aujourd'hui !</p>
+                <p>Revenez demain ou ajustez vos filtres.</p>
+            </div>
+            {% endif %}
 
         </div>
 
-        <div class="empty-state" id="emptyState" style="display: none;">
-            <h2>Plus de prospects pour le moment !</h2>
-            <p>Revenez plus tard.</p>
-            <button class="refresh-btn" onclick="location.reload()">Rafraîchir</button>
+        {% if current_prospect %}
+        <div class="tinder-actions">
+            <button class="action-btn pass" data-action="PASS" onclick="handleAction('PASS')">✖</button>
+            <button class="action-btn like" data-action="LIKE" onclick="handleAction('LIKE')">♥</button>
         </div>
+        {% endif %}
 
     </div>
 
     <script>
-        function swipe(direction) {
-            var card = document.getElementById('currentCard');
+        const API_URL = "{{ url_for('tinder_action', prospect_user_id=0, action='ACTION') }}".replace('0/ACTION', '');
+        const ACTIVE_CARD = document.getElementById('active-card');
+
+        function handleAction(action) {
+            if (!ACTIVE_CARD) return;
+
+            const prospectId = ACTIVE_CARD.dataset.prospectId;
+            const cardElement = ACTIVE_CARD;
             
-            // Animation CSS
-            if (direction === 'left') {
-                card.style.transform = 'translateX(-200px) rotate(-20deg)';
-                card.style.opacity = '0';
+            cardElement.style.transition = 'transform 0.5s ease-out, opacity 0.5s ease-out';
+            if (action === 'LIKE') {
+                cardElement.style.transform = 'translate(400px, -100px) rotate(20deg)';
+                cardElement.style.opacity = '0';
             } else {
-                card.style.transform = 'translateX(200px) rotate(20deg)';
-                card.style.opacity = '0';
+                cardElement.style.transform = 'translate(-400px, -100px) rotate(-20deg)';
+                cardElement.style.opacity = '0';
             }
 
-            // Après l'animation, on cache la carte (simulation)
-            setTimeout(function() {
-                card.style.display = 'none';
-                document.getElementById('emptyState').style.display = 'block';
-                document.querySelector('.next-card').style.display = 'none'; // Cache la fausse carte du dessous
-            }, 300);
+            fetch(`${API_URL}${prospectId}/${action}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    setTimeout(() => {
+                        window.location.reload(); 
+                    }, 500); 
+                } else {
+                    console.error("Erreur lors de l'action:", data.message);
+                    cardElement.style.transform = 'translate(0, 0)';
+                    cardElement.style.opacity = '1';
+                }
+            })
+            .catch(error => {
+                console.error('Erreur réseau:', error);
+                cardElement.style.transform = 'translate(0, 0)';
+                cardElement.style.opacity = '1';
+            });
         }
     </script>
 {% endblock %}

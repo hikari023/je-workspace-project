@@ -1,4 +1,4 @@
-from flask import Flask, request, render_template, redirect, url_for, session, flash
+from flask import Flask, request, render_template, redirect, url_for, session, flash, jsonify
 import os
 import sqlite3
 import hashlib
@@ -484,9 +484,71 @@ def chat():
                            active_contact_name=active_contact_name,
                            selected_id=other_user_id)
 
-@app.route('/tinder') # TODO: Rendre fonctionnel ( + relier a la db)
+@app.route('/tinder/action/<int:prospect_user_id>/<action>', methods=['POST'])
+def tinder_action(prospect_user_id, action):
+    if 'email_utilisateur' not in session:
+        return jsonify({'success': False, 'message': 'Non authentifié'}), 401
+
+    if action not in ['LIKE', 'PASS']:
+        return jsonify({'success': False, 'message': 'Action non valide'}), 400
+
+    if 'swipable_ids' in session:
+        swipable_ids = session['swipable_ids']
+        if prospect_user_id in swipable_ids:
+            new_ids = [p_id for p_id in swipable_ids if p_id != prospect_user_id]
+            session['swipable_ids'] = new_ids
+        
+    return jsonify({'success': True, 'action': action})
+
+def calcul_match():
+    return 0
+
+@app.route('/tinder', methods=['GET'])
 def tinder():
-    return render_template('tinder.html', active_page='tinder')
+    if 'email_utilisateur' not in session:
+        return redirect(url_for('login'))
+
+    conn = sqlite3.connect(DATABASE)
+    cursor = conn.cursor()
+    
+    cursor.execute("SELECT id FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
+    user_id = cursor.fetchone()[0]
+
+    query_all_prospects = """--sql
+        SELECT id FROM utilisateurs 
+        WHERE autorisations == 1 AND id != ?
+    """
+    cursor.execute(query_all_prospects, (user_id,))
+    session['swipable_ids'] = [row[0] for row in cursor.fetchall()]
+        
+    swipable_ids = session.get('swipable_ids', [])
+    current_prospect = None
+    
+    if swipable_ids:
+        # On prend le premier ID disponible dans la liste de session
+        current_prospect_id = swipable_ids[0]
+        
+        # Récupérer les données de cet utilisateur/client
+        cursor.execute("""--sql
+            SELECT nom, autorisations 
+            FROM utilisateurs WHERE id = ?
+        """, (current_prospect_id,))
+        user_data = cursor.fetchone()
+        
+        if user_data:
+            current_prospect = {
+                'id': current_prospect_id,
+                'nom': user_data[0],
+                'role': f"Prospecteur",
+                'description': "ligne d'information à ajouter dans la BDD", 
+                'taux_match': calcul_match(), 
+                'initiales': user_data[0][:2].upper() if user_data[0] else "?"
+            }
+        
+    conn.close()
+    
+    return render_template('tinder.html', current_prospect=current_prospect)
+
 
 @app.route('/invoices') # TODO: Rendre fonctionnel ( + relier a la db)
 def invoices():
