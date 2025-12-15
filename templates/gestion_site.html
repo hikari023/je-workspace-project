@@ -1,0 +1,46 @@
+{% extends "base_dash.html" %}
+
+{% block content %}
+
+<div class="gestion_du_sites">
+        
+    <div class="page-header">
+        <h1>Utilisateurs</h1>
+        <button class="btn-primary">ajout .csv (en cour)</button>
+    </div>
+
+    <div class="table-card">
+        <table class="invoice-table">
+            <thead>
+                <tr>
+                    <th style="width: 50px;">#</th>
+                    <th>id</th>
+                    <th>nom</th>
+                    <th>e-mail</th>
+                    <th>tags</th>
+                    <th style="text-align: right;">autorisation</th>
+                </tr>
+            </thead>
+    
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    
+                    <td>{{ user['id'] }}</td>
+                    <td>{{ user['nom'] }}</td>
+                    <td>{{ user['email'] }}</td>
+                    
+                    <td>{{ user['tags'] if user['tags'] else '-' }}</td>
+                    
+                    <td style="text-align: right;">
+                        {{ user['autorisations'] if user['autorisations'] is not none else '0' }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}

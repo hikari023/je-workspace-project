@@ -1,10 +1,12 @@
-from flask import Flask, request, render_template, redirect, url_for, session, flash, jsonify
+from flask import Flask, request, render_template, redirect, url_for, session, flash, jsonify, abort
 import os
 import sqlite3
 import hashlib
 from datetime import datetime, date
 from urllib.parse import urlencode
 from werkzeug.security import generate_password_hash
+
+
 
 def get_gravatar_url(email, size=80, default='identicon', rating='g'):
     """
@@ -37,7 +39,7 @@ def recherche_utilisateur(email, mot_de_passe):
     conn = sqlite3.connect(DATABASE)
     cursor = conn.cursor()
     cursor.execute(
-        "SELECT id, nom, email, password FROM utilisateurs WHERE email = ? AND password = ?",
+        "SELECT id, nom, email, password, autorisations FROM utilisateurs WHERE email = ? AND password = ?",
         (email, mot_de_passe),
     )
     utilisateur = cursor.fetchone()
@@ -157,7 +159,8 @@ def login():
         if utilisateur is not None:
             print("utilisateur trouvé")
             print(utilisateur)
-            # utilisateur = (id, nom, email, password)
+            # utilisateur = (id, nom, email, passwords,autorisations)
+            session["autorisations"] = utilisateur[4]
             session["email_utilisateur"] = utilisateur[2]  # email
             session["nom_utilisateur"] = utilisateur[1] 
             session["gravatar_url"] = get_gravatar_url(email)
@@ -844,6 +847,24 @@ def tinder():
 @app.route('/invoices') # TODO: Rendre fonctionnel ( + relier a la db)
 def invoices():
     return render_template('invoices.html', active_page='invoices')
+
+
+
+@app.route('/gestion_site') # TODO: 
+def gestion_site():
+    print(f"Contenu de la session : {session}") # Regarde ce qui s'affiche dans ton terminal
+
+    if int(session.get("autorisations")) != 1:
+        print(int(session.get("autorisations")))
+        abort(403)
+    
+    data_user = sqlite3.connect(DATABASE)
+    # On sélectionne toutes les colonnes de la table 'utilisateurs'
+    data_user.row_factory = sqlite3.Row
+    requete = 'SELECT id, nom, email, tags, autorisations FROM utilisateurs'
+    user_list = data_user.execute(requete).fetchall()
+    data_user.close()
+    return render_template('gestion_site.html', active_page='gestion_site', users = user_list)
 
 
 @app.route('/settings', methods=['GET', 'POST'])
