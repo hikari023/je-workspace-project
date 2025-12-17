@@ -455,3 +455,127 @@ body.dark-mode .tag-pill{background:#383838;border-color:#555;color:#e0e0e0}
 body.dark-mode .tags-required-container, body.dark-mode .match-details{color:#aaa}
 body.dark-mode .empty-state{background:#2d2d2d;border-color:#444;color:#aaa}
 body.dark-mode .btn-tinder-mode {box-shadow: 0 4px 10px rgba(238, 82, 83, 0.2);}
+
+/* --- PERSONNALISATION MENU COMPTE (sidebar + navbar) --- */
+
+/* gestion navbar */
+.navbar-link-profile {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    background: #f3f4f6;
+    border-radius: 50px;
+    text-decoration: none;
+    color: #374151;
+    font-weight: 600;
+    font-size: 13px;
+    transition: all 0.2s ease;
+    border: 1px solid #e5e7eb;
+    margin-right: 15px;
+}
+
+.navbar-link-profile:hover {
+    background: #eefdf3;
+    border-color: #22c55e;
+    color: #16a34a;
+    transform: translateY(-1px);
+}
+
+.avatar-mini-nav {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid #d1d5db;
+}
+
+/* gestion sidebar */
+.menu-item.account-menu-item {
+    margin: 10px 0;
+    padding: 12px 15px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    transition: all 0.2s ease;
+    width: 100%;
+}
+
+.menu-item.account-menu-item:hover {
+    background: #f9fafb;
+    border-color: #d1d5db;
+}
+
+.menu-item.account-menu-item.active {
+    border-color: #22c55e !important;
+    color: #22c55e !important;
+    background: #ffffff !important;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+/* avatar dans la sidebar */
+.avatar-mini-sidebar {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    object-fit: cover;
+    margin-right: 12px;
+    border: 1px solid #d1d5db;
+    flex-shrink: 0;
+}
+
+/* support dark mode pour éviter les soucis */
+body.dark-mode .menu-item.account-menu-item {
+    background: #252526;
+    border-color: #333;
+}
+
+body.dark-mode .avatar-mini-sidebar {
+    border-color: #444;
+}
+
+
+
+/* --- widgets MON COMPTE --- */
+
+.account-dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+    margin-top: 20px;
+}
+
+.stat-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 150px;
+}
+
+.stat-content p {
+    margin: 5px 0;
+    font-size: 0.95rem;
+}
+
+.mini-link {
+    margin-top: 15px;
+    display: inline-block;
+    font-size: 0.85rem;
+    color: #22c55e;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.text-danger { color: #ef4444; font-weight: 600; }
+.border-danger { border-top: 4px solid #ef4444 !important; }
+
+/* ptite animation pour les opportunités */
+@keyframes pulse-green {
+    0% { opacity: 1; }
+    50% { opacity: 0.7; }
+    100% { opacity: 1; }
+}
+.stat-content p strong { transition: all 0.3s; }

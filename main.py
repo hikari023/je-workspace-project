@@ -955,11 +955,61 @@ def compte():
         return redirect(url_for("login"))
     
     user_tuple = get_user_data_full_tuple(user_email)
-    if user_tuple is None:
-        session.pop("email_utilisateur", None)
-        return redirect(url_for("login"))
+    user_id = user_tuple[0]
+    user_role = user_tuple[5] # 1: Intervenant, 2: Client
+    aujourdhui = date.today().isoformat()
+
+    conn = sqlite3.connect(DATABASE)
+    cursor = conn.cursor()
+
+    # --- MESSAGES NON LUS => client + interv ---
+    cursor.execute("SELECT COUNT(*) FROM messages WHERE receiver_id = ? AND is_read = 0", (user_id,))
+    unread_count = cursor.fetchone()[0]
+
+    # Pour les clients
+    if user_role == 2:
+        # Projets en cours (total)
+        cursor.execute("SELECT * FROM commandes WHERE id_client = (SELECT id FROM client WHERE email = ?)", (user_email,))
+        projects_list = cursor.fetchall()
+        
+        # Demandes en attente (statut 'waiting')
+        cursor.execute("SELECT COUNT(*) FROM commandes WHERE id_client = (SELECT id FROM client WHERE email = ?) AND status = 'waiting'", (user_email,))
+        waiting_count = cursor.fetchone()[0]
+        
+        # Factures en retard
+        cursor.execute("SELECT COUNT(*) FROM commandes WHERE id_client = (SELECT id FROM client WHERE email = ?) AND status = 'won' AND date_fin < ?", (user_email, aujourdhui))
+        overdue_count = cursor.fetchone()[0]
+        
+        # Pas d'opportunités pour les clients
+        opp_count = 0
+
+    # Pour les intervenants
+    else:
+        # Missions en cours (assignées)
+        cursor.execute("SELECT * FROM commandes WHERE id_intervenants = ?", (user_id,))
+        projects_list = cursor.fetchall()
+        
+        # Nouvelles opportunités (projets 'waiting' sans intervenant) pour l'instant mais à changer
+        cursor.execute("SELECT COUNT(*) FROM commandes WHERE id_intervenants IS NULL AND status = 'waiting'")
+        opp_count = cursor.fetchone()[0]
+        
+        cursor.execute("SELECT COUNT(*) FROM commandes WHERE id_intervenants = ? AND status = 'won' AND date_fin < ?", (user_id, aujourdhui))
+        overdue_count = cursor.fetchone()[0]
+        
+        waiting_count = 0
+
+    conn.close()
     
-    return render_template("compte.html", user=user_tuple, active_page="compte")
+    return render_template(
+        "compte.html", 
+        user=user_tuple, 
+        unread_messages=unread_count, 
+        projects=projects_list,
+        waiting_projects=waiting_count,
+        opportunities=opp_count,
+        overdue_invoices=overdue_count,
+        active_page="compte"
+    )
 
 @app.route('/intervenants')
 def intervenants():

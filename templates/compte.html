@@ -40,43 +40,58 @@
             {% if user[4] and user[5] != 2 %}
             <div class="info-item" style="margin-top: 20px; border-top: 1px solid #e5e7eb; padding-top: 15px;">
                 <h4 style="margin: 0 0 10px; font-size: 1.1rem;">Mes Compétences :</h4>
-                <div class="tags-container">
+                <div class="tags-container" style="display: flex; gap: 8px; flex-wrap: wrap;">
                     {% for tag in user[4].split(',') %}
-                        <span class="tag">{{ tag.strip() }}</span>
+                        {% if tag.strip() %}
+                            <span class="tag" style="background: #eefdf3; color: #16a34a; padding: 4px 12px; border-radius: 20px; font-size: 0.85rem; border: 1px solid #bbf7d0;">
+                                {{ tag.strip() }}
+                            </span>
+                        {% endif %}
                     {% endfor %}
                 </div>
             </div>
             {% endif %}
+        </div>
+
+        <div class="account-dashboard-grid">
+            
+            <div class="settings-card stat-card">
+                <h3>💬 Communications</h3>
+                <div class="stat-content">
+                    <p>
+                        <strong style="color: {% if unread_messages > 0 %}#22c55e{% else %}#6b7280{% endif %};">
+                            {{ unread_messages }}
+                        </strong> message{{ 's' if unread_messages > 1 }} non lu{{ 's' if unread_messages > 1 }}
+                    </p>
+                    <a href="{{ url_for('chat') }}" class="mini-link">Ouvrir la messagerie →</a>
+                </div>
+            </div>
+
+            <div class="settings-card stat-card">
+                <h3>📋 Projets & Missions</h3>
+                <div class="stat-content">
+                    {% if user[5] == 2 %} <p><strong>{{ projects|length }}</strong> demande{{ 's' if projects|length > 1 }} au total</p>
+                        <p><strong>{{ waiting_projects }}</strong> en attente de validation</p>
+                    {% else %} <p><strong>{{ projects|length }}</strong> mission{{ 's' if projects|length > 1 }} active{{ 's' if projects|length > 1 }}</p>
+                        <p style="color: #22c55e;"><strong>{{ opportunities }}</strong> opportunités disponibles 🔥</p>
+                    {% endif %}
+                    <a href="{{ url_for('projects') }}" class="mini-link">Voir mes projets →</a>
+                </div>
+            </div>
+
+            <div class="settings-card stat-card {% if overdue_invoices > 0 %}border-danger{% endif %}">
+                <h3>💳 Facturation</h3>
+                <div class="stat-content">
+                    {% if overdue_invoices > 0 %}
+                        <p class="text-danger"><strong>{{ overdue_invoices }}</strong> facture{{ 's' if overdue_invoices > 1 }} en retard</p>
+                    {% else %}
+                        <p style="color: #22c55e;">✅ Toutes vos factures sont à jour.</p>
+                    {% endif %}
+                    <a href="{{ url_for('invoices') }}" class="mini-link">Mes factures →</a>
+                </div>
+            </div>
 
         </div>
-        
-        {% if user[5] == 3 %}
-            <div class="settings-card danger-zone">
-                <h3>Panneau d'Administration</h3>
-                <p>Supervision globale et gestion de la structure.</p>
-                <div style="display: flex; gap: 10px; margin-top: 15px;">
-                    <a class="btn btn-secondary" href="#">Gérer les Utilisateurs</a>
-                    <a class="btn btn-secondary" href="{{ url_for('projects') }}">Superviser les Projets</a>
-                </div>
-            </div>
-        
-        {% elif user[5] == 1 %}
-            <div class="settings-card" style="border-left: 5px solid #22c55e;">
-                <h3>Espace Intervenant</h3>
-                <p>Accédez à vos missions en cours et aux ressources internes.</p>
-                <div style="display: flex; gap: 10px; margin-top: 15px;">
-                    <a class="btn btn-secondary" href="#">Ressources Intranet</a>
-                    <a class="btn btn-secondary" href="{{ url_for('projects') }}">Accéder à mes Missions</a>
-                </div>
-            </div>
-        
-        {% else %}
-             <div class="settings-card" style="border-left: 5px solid #3b82f6;">
-                <h3>Espace Client</h3>
-                <p>Suivez l'avancement de vos commandes en temps réel.</p>
-                <a class="btn btn-secondary" style="margin-top: 15px;" href="{{ url_for('projects') }}">Voir l'avancement de mes projets</a>
-            </div>
-        {% endif %}
         
     </div>
 </div>
