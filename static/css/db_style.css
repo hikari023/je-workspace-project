@@ -491,17 +491,46 @@ body.dark-mode .btn-tinder-mode {box-shadow: 0 4px 10px rgba(238, 82, 83, 0.2);}
 }
 
 /* gestion sidebar */
+
+/* --- ALIGNEMENT HARMONIEUX DU RECTANGLE COMPTE --- */
+
 .menu-item.account-menu-item {
-    margin: 10px 0;
-    padding: 12px 15px;
+    /* On l'aligne sur la gauche comme les autres items */
+    margin: 15px 0 15px 12px; 
+    width: calc(100% - 24px); /* On lui donne presque toute la largeur moins les marges */
+    
+    /* On garde le contenu (avatar + texte) centré à l'intérieur du rectangle */
+    display: flex;
+    align-items: center;
+    justify-content: center; 
+    
+    padding: 10px;
     background: #ffffff;
     border: 1px solid #e5e7eb;
     border-radius: 12px;
     font-weight: 500;
-    display: flex;
-    align-items: center;
     transition: all 0.2s ease;
-    width: 100%;
+    box-sizing: border-box;
+}
+
+/* avatar dans la sidebar */
+.avatar-mini-sidebar {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    object-fit: cover;
+    margin-right: 8px;
+    flex-shrink: 0;
+}
+
+/* support dark mode pour éviter les soucis */
+body.dark-mode .menu-item.account-menu-item {
+    background: #252526;
+    border-color: #333;
+}
+
+body.dark-mode .avatar-mini-sidebar {
+    border-color: #444;
 }
 
 .menu-item.account-menu-item:hover {
@@ -514,27 +543,6 @@ body.dark-mode .btn-tinder-mode {box-shadow: 0 4px 10px rgba(238, 82, 83, 0.2);}
     color: #22c55e !important;
     background: #ffffff !important;
     box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-}
-
-/* avatar dans la sidebar */
-.avatar-mini-sidebar {
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    object-fit: cover;
-    margin-right: 12px;
-    border: 1px solid #d1d5db;
-    flex-shrink: 0;
-}
-
-/* support dark mode pour éviter les soucis */
-body.dark-mode .menu-item.account-menu-item {
-    background: #252526;
-    border-color: #333;
-}
-
-body.dark-mode .avatar-mini-sidebar {
-    border-color: #444;
 }
 
 
