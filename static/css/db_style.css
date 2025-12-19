@@ -42,7 +42,7 @@ h1 span { color: #22c55e; font-weight: bold; }
 .menu-item:hover, .menu-item.active { color: #22c55e; font-weight: 600; } /* Vert au survol */
 .bottom-menu { margin-top: auto; }
 
-/* --- SHARED COMPONENTS (Buttons, Cards, Forms) --- */
+/* --- SHARED COMPONENTS (Buttons, Cards, Forms,popup) --- */
 .btn-primary, .send-btn, .refresh-btn {
     background-color: #22c55e; color: white; border: none;
     padding: 10px 20px; border-radius: 6px; font-weight: bold; cursor: pointer;
@@ -455,3 +455,33 @@ body.dark-mode .tag-pill{background:#383838;border-color:#555;color:#e0e0e0}
 body.dark-mode .tags-required-container, body.dark-mode .match-details{color:#aaa}
 body.dark-mode .empty-state{background:#2d2d2d;border-color:#444;color:#aaa}
 body.dark-mode .btn-tinder-mode {box-shadow: 0 4px 10px rgba(238, 82, 83, 0.2);}
+
+/* --- Gestion site --- */
+.overlay-popup{
+    position: fixed;
+    top : 0;
+    left : 0;
+    height : 100%;
+    width : 100%;
+    display: none; 
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(0, 0, 0, 0.5); /* Pour mettre du flou*/
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);/*Un boug disait que ça aider pour safari*/
+    }
+  
+  .activate-popup{
+    display: flex !important;/*on/off*/
+  }
+  
+  .content-popup{
+    min-width : 400px;
+    max-width : 800px;
+    padding:40px;
+    background-color: #6b7280;
+    border-radius: 20px ;
+    position : relative;
+    z-index: 1000;
+  
+  }

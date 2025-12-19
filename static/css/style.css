@@ -266,3 +266,52 @@ body.app-body {
     padding: 24px 20px;
   }
 }
+
+/* =======================
+   Pop - Up
+   ======================= */
+/* Aide : https://www.youtube.com/watch?v=KWHuYFImKsg*/
+.overlay-popup{
+  position: fixed;
+  top : 0;
+  left : 0;
+  height : 100vh;
+  width : 100%;
+  display: none; 
+  align-items: center;
+  justify-content: center;
+  background: #6b7280;
+}
+
+.activate-popup{
+  display: flex !important;/*on/off*/
+}
+
+.content-popup{
+  min-width : 400px;
+  max-width : 800px;
+  padding:40px;
+  background-color: #6b7280;
+  border-radius: 20px ;
+  position : relative;
+  background: rgba(107, 114, 128, 0.8); /* Fond gris semi-transparent */
+  z-index: 1000;
+
+}
+
+.content-popup ajout{
+  line-height: 1.5;
+  margin : 20px 0 0;
+}
+
+.content-popup button {
+  border: 0px;
+  background-color:#FFF;
+  color : #000000;
+  font-size: 1.5rem; width: 40px; height: 40px; border-radius: 50%;
+  display: flex;
+  align-items: center; justify-content: center;
+  position: absolute;
+  top: 0;
+  right: inherit
+}

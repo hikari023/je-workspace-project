@@ -6,7 +6,14 @@
         
     <div class="page-header">
         <h1>Utilisateurs</h1>
-        <button class="btn-primary">ajout .csv (en cour)</button>
+        <button onclick = "openPopup()" class="btn-primary">ajout .csv</button>
+
+    </div>
+
+    <div class = "overlay-popup">
+        <div class = 'content-popup'>
+            <p> Ceci est un test</p>
+        </div>
     </div>
 
     <div class="table-card">
@@ -42,5 +49,22 @@
         </table>
     </div>
 </div>
+
+<script>
+
+    const openPopup = () => {
+        const popup = document.querySelector(".overlay-popup");
+        popup.classList.toggle('activate-popup')
+    }
+
+    const popup = document.querySelector(".overlay-popup");
+
+    // plutot d'utiliser une croix, il parait mieux de cliquer en dehors (à discuter)
+    window.addEventListener('click', (event) => {
+    if (event.target === popup) {
+        popup.classList.remove('activate-popup');
+    }
+});
+</script>
 
 {% endblock %}
