@@ -69,8 +69,8 @@ def get_user_data_full_tuple(email):
     user_data = cursor.fetchone() 
     conn.close()
     if user_data:
-        gravatar_url = get_avatar(user_data[2])
-        return user_data + (gravatar_url,)
+        avatar_url = get_avatar(user_data[2])
+        return user_data + (avatar_url,)
     return None
 
 def ensure_project_tables(cursor):

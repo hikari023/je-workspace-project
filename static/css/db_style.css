@@ -547,25 +547,6 @@ body.dark-mode .tinder-style {background: #252526;border-color: #7f1d1d;}
 
 /* --- ALIGNEMENT HARMONIEUX DU RECTANGLE COMPTE --- */
 
-.menu-item.account-menu-item {
-    /* On l'aligne sur la gauche comme les autres items */
-    margin: 15px 0 15px 12px; 
-    width: calc(100% - 24px); /* On lui donne presque toute la largeur moins les marges */
-    
-    /* On garde le contenu (avatar + texte) centré à l'intérieur du rectangle */
-    display: flex;
-    align-items: center;
-    justify-content: center; 
-    
-    padding: 10px;
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
-    border-radius: 12px;
-    font-weight: 500;
-    transition: all 0.2s ease;
-    box-sizing: border-box;
-}
-
 /* avatar dans la sidebar */
 .avatar-mini-sidebar {
     width: 22px;
@@ -576,11 +557,6 @@ body.dark-mode .tinder-style {background: #252526;border-color: #7f1d1d;}
     flex-shrink: 0;
 }
 
-/* support dark mode pour éviter les soucis */
-body.dark-mode .menu-item.account-menu-item {
-    background: #252526;
-    border-color: #333;
-}
 
 body.dark-mode .avatar-mini-sidebar {
     border-color: #444;
