@@ -2,16 +2,241 @@
 
 {% block content %}
 
-<!-- PLACE HOLDER -->
-<!-- C'est juste histoire d'avoir une idée du look qu'on pourrait avoir-->
+<div class="dashboard-home-wrapper">
 
-    <h1>4 hrs 30 mins over the <span>Last 7 Days</span>.</h1>
+    <div class="hero-card">
+        <div class="hero-content">
+            <h1>Bon retour, <span class="highlight">{{ user_name }}</span> ! 👋</h1>
+            <p class="subtitle">
+                {% if my_auth == 1 %}
+                    Prêt à dénicher votre prochaine mission ? Le marché est actif aujourd'hui.
+                {% else %}
+                    Gérez vos projets et trouvez les meilleurs talents pour votre entreprise.
+                {% endif %}
+            </p>
+        </div>
+        <div class="hero-image">
+            <div class="floating-icon">🚀</div>
+        </div>
+    </div>
 
-    <div class="grid-container">
-        <div class="card">
-            <div class="fake-chart-area">
-                </div>
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <span class="kpi-title">Projets Actifs</span>
+            <div class="kpi-value">{{ stats.projets_actifs }}</div>
+            <span class="kpi-trend neutral">En cours</span>
         </div>
         
+        <div class="kpi-card">
+            <span class="kpi-title">
+                {% if my_auth == 1 %} Opportunités {% else %} Talents Dispo {% endif %}
+            </span>
+            <div class="kpi-value">{{ stats.matchs_potentiels }}</div>
+            <span class="kpi-trend positive">↑ Nouveau</span>
         </div>
+
+        <div class="kpi-card">
+            <span class="kpi-title">Messages</span>
+
+            <div class="kpi-value">{{ stats.messages_non_lus }}</div>
+
+            {% if stats.messages_non_lus > 0 %}
+                <span class="kpi-trend positive">↑ Nouveaux reçus</span>
+            {% else %}
+                <span class="kpi-trend neutral">À jour</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <h3 class="section-title">Actions Rapides</h3>
+    
+    <div class="actions-grid">
+        
+        {% if session.get('autorisations') == 2 %}
+        <a href="{{ url_for('tinder') }}" class="action-card tinder-style">
+            <div class="icon-box">🔥</div>
+            <div class="action-info">
+                <h4>Mode Swipe</h4>
+                <p>Trouvez votre match parfait en un instant.</p>
+            </div>
+            <div class="arrow">→</div>
+        </a>
+        {% endif %}
+
+        <a href="{{ url_for('projects') }}" class="action-card">
+            <div class="icon-box" style="background: #e0f2fe; color: #0284c7;">📂</div>
+            <div class="action-info">
+                <h4>
+                    {% if my_auth == 1 %} Mes Missions {% else %} Gérer les Projets {% endif %}
+                </h4>
+                <p>Suivez l'avancement et les jalons.</p>
+            </div>
+            <div class="arrow">→</div>
+        </a>
+
+        <a href="{{ url_for('chat') }}" class="action-card">
+            <div class="icon-box" style="background: #f3e8ff; color: #9333ea;">💬</div>
+            <div class="action-info">
+                <h4>Messagerie</h4>
+                <p>Discutez avec vos collaborateurs.</p>
+            </div>
+            <div class="arrow">→</div>
+        </a>
+
+        <a href="{{ url_for('invoices') }}" class="action-card">
+            <div class="icon-box" style="background: #ffedd5; color: #c2410c;">🧾</div>
+            <div class="action-info">
+                <h4>Facturation</h4>
+                <p>Consultez vos factures et paiements.</p>
+            </div>
+            <div class="arrow">→</div>
+        </a>
+
+    </div>
+
+</div>
+
+<style>
+    /* CSS SPÉCIFIQUE AU DASHBOARD HOME */
+    
+    .dashboard-home-wrapper {
+        max-width: 1000px;
+        margin: 0 auto;
+    }
+
+    /* Hero Section */
+    .hero-card {
+        background: white;
+        border-radius: 16px;
+        padding: 40px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        border: 1px solid #e5e7eb;
+    }
+
+    .hero-content h1 {
+        font-size: 28px;
+        margin-bottom: 10px;
+        color: #111827;
+    }
+
+    .hero-content .highlight {
+        color: #22c55e; /* Ta couleur verte */
+    }
+
+    .hero-content .subtitle {
+        color: #6b7280;
+        font-size: 16px;
+    }
+
+    .floating-icon {
+        font-size: 60px;
+        animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+        0% { transform: translateY(0px); }
+        50% { transform: translateY(-10px); }
+        100% { transform: translateY(0px); }
+    }
+
+    /* Actions Grid */
+    .section-title {
+        font-size: 18px;
+        font-weight: 600;
+        color: #374151;
+        margin-bottom: 20px;
+    }
+
+    .actions-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 20px;
+    }
+
+    .action-card {
+        background: white;
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 20px;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        text-decoration: none;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .action-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    }
+
+    .icon-box {
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        flex-shrink: 0;
+    }
+
+    .action-info h4 {
+        margin: 0;
+        color: #111827;
+        font-size: 16px;
+        font-weight: 600;
+    }
+
+    .action-info p {
+        margin: 4px 0 0 0;
+        color: #6b7280;
+        font-size: 13px;
+    }
+
+    .arrow {
+        margin-left: auto;
+        color: #9ca3af;
+        font-weight: bold;
+    }
+
+    /* Style Spécial Carte Tinder */
+    .tinder-style {
+        background: linear-gradient(135deg, #fff 0%, #fff0f0 100%);
+        border-color: #fecaca;
+    }
+    
+    .tinder-style .icon-box {
+        background: linear-gradient(45deg, #ff6b6b, #ee5253);
+        color: white;
+        box-shadow: 0 4px 10px rgba(238, 82, 83, 0.3);
+    }
+
+    /* Dark Mode Override */
+    body.dark-mode .hero-card, 
+    body.dark-mode .action-card {
+        background-color: #252526;
+        border-color: #333;
+    }
+    
+    body.dark-mode .hero-content h1,
+    body.dark-mode .action-info h4 {
+        color: #fff;
+    }
+
+    body.dark-mode .hero-content .subtitle,
+    body.dark-mode .action-info p {
+        color: #a0a0a0;
+    }
+
+    body.dark-mode .tinder-style {
+        background: #252526;
+        border-color: #7f1d1d;
+    }
+</style>
+
 {% endblock %}

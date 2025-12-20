@@ -13,9 +13,11 @@
     <nav id="navbar" class="navbar">
         <div class="navbar-inner">
             <div class="navbar-left">
-                <a href="{{ url_for('dashboard') }}" class="navbar-brand">
-                    Prospector
-                </a>
+<a href="{{ url_for('dashboard') }}" class="navbar-brand" style="display: flex; align-items: center; gap: 10px;">
+    <img src="{{ url_for('static', filename='img/logo.png') }}" 
+         alt="Logo" 
+         style="height: 40px; width: auto;"> Prospector
+</a>
             </div>
 
             <div class="navbar-right">
@@ -49,19 +51,21 @@
             <a href="{{ url_for('chat') }}" class="menu-item {% if active_page == 'chat' %}active{% endif %}">
                 Chat
             </a>
-            {% if session.get('autorisations') == 1 %}
+            {% if session.get('autorisations') == 3 %}
                 <a href="{{ url_for('gestion_site') }}" class="menu-item {% if active_page == 'gestion_site' %}active{% endif %}">
                     Gestion site
                 </a>
             {% endif %}
+            {% if session.get('autorisations') == 2 %}
             <a href="{{ url_for('intervenants') }}" class="menu-item {% if active_page == 'intervenants' %}active{% endif %}">
                 Intervenants
             </a>
+            {% endif %}
             <div class="menu-item" id="theme-toggle" onclick="toggleTheme()">Thème Sombre</div>
             
             <div class="bottom-menu">
                 <a href="{{ url_for('compte') }}" class="menu-item account-menu-item {% if active_page == 'compte' %}active{% endif %}">
-                    <img src="{{ session['gravatar_url'] }}" class="avatar-mini-sidebar" alt="Avatar">
+                    <img src="{{ session['gravatar_url'] }}" class="avatar-mini-sidebar" alt="Avatar"> Mon compte
                 <a href="{{ url_for('settings') }}" class="menu-item {% if active_page == 'settings' %}active{% endif %}">Settings</a>
             </div>
         </nav>

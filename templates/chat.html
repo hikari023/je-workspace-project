@@ -11,17 +11,45 @@
             <div class="contacts-list" style="overflow-y: auto;">
                 {% for contact in contacts %}
                 <div class="contact-item {% if contact.active %}active{% endif %}" 
-                     onclick="window.location.href='{{ url_for('chat', contact_id=contact.id) }}'">
-                    
-                    <div class="avatar" style="background-color: {% if contact.active %}#22c55e{% else %}#6b7280{% endif %};">
-                        {{ contact.initiales }}
-                    </div>
-                    
-                    <div class="contact-info">
-                        <div class="contact-name">{{ contact.nom }}</div>
-                        <div class="contact-last-msg">Cliquez pour discuter</div>
-                    </div>
-                    </div>
+     onclick="window.location.href='{{ url_for('chat', contact_id=contact.id) }}'">
+    
+    <div class="avatar" style="background-color: {% if contact.active %}#22c55e{% else %}#6b7280{% endif %}; position: relative;">
+        {{ contact.initiales }}
+        
+        {% if contact.unread_count > 0 %}
+            <span style="
+                position: absolute;
+                top: -2px;
+                right: -2px;
+                background-color: #ef4444;
+                color: white;
+                font-size: 10px;
+                width: 15px;
+                height: 15px;
+                border-radius: 50%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                border: 2px solid white;">
+                {{ contact.unread_count }}
+            </span>
+        {% endif %}
+    </div>
+    
+    <div class="contact-info">
+        <div class="contact-name" style="font-weight: {% if contact.unread_count > 0 %}bold{% else %}normal{% endif %};">
+            {{ contact.nom }}
+        </div>
+        
+        <div class="contact-last-msg">
+            {% if contact.unread_count > 0 %}
+                <span style="color: #22c55e;">{{ contact.unread_count }} nouveau(x) message(s)</span>
+            {% else %}
+                Cliquez pour discuter
+            {% endif %}
+        </div>
+    </div>
+</div>
                 {% endfor %}
             </div>
         </div>

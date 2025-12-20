@@ -259,9 +259,58 @@ def logout():
 # =============================
 # PAGE DASHBOARD
 # =============================
-@app.route('/dashboard') # TODO: Cohérence avec l'affichage de base
+@app.route('/dashboard')
 def dashboard():
-    return render_template('dashboard.html', active_page='dashboard')
+    if 'email_utilisateur' not in session:
+        return redirect(url_for('login'))
+
+    conn = sqlite3.connect(DATABASE)
+    cursor = conn.cursor()
+
+    # Récup infos user
+    cursor.execute("SELECT id, autorisations, nom FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
+    user = cursor.fetchone()
+    if not user:
+        return redirect(url_for('logout'))
+    
+    my_id, my_auth, my_name = user
+
+    cursor.execute("SELECT COUNT(*) FROM messages WHERE receiver_id = ? AND is_read = 0", (my_id,))
+    unread_count = cursor.fetchone()[0]
+    
+    stats = {
+        'projets_actifs': 0,
+        'messages_non_lus': unread_count,
+        'matchs_potentiels': 0,
+        'revenus': "0 €" # TODO
+    }
+
+    # --- INTERVENANT ---
+    if my_auth == 1:
+        cursor.execute("SELECT COUNT(*) FROM commandes WHERE id_intervenants = ? AND status != 'finished'", (my_id,))
+        stats['projets_actifs'] = cursor.fetchone()[0]
+        cursor.execute("SELECT COUNT(*) FROM commandes WHERE status = 'waiting' AND id_intervenants IS NULL")
+        stats['matchs_potentiels'] = cursor.fetchone()[0]
+
+    # --- CLIENT ---
+    elif my_auth == 2:
+        cursor.execute("SELECT id FROM client WHERE ids_responsables GLOB ?", (str(my_id),))
+        client_data = cursor.fetchone()
+        
+        if client_data:
+            client_id = client_data[0]
+            cursor.execute("SELECT COUNT(*) FROM commandes WHERE id_client = ?", (client_id,))
+            stats['projets_actifs'] = cursor.fetchone()[0]
+            cursor.execute("SELECT COUNT(*) FROM utilisateurs WHERE autorisations = 1")
+            stats['matchs_potentiels'] = cursor.fetchone()[0]
+
+    conn.close()
+
+    return render_template('dashboard.html', 
+                           active_page='dashboard', 
+                           my_auth=my_auth, 
+                           stats=stats,
+                           user_name=my_name)
 
 @app.route('/projets', methods=["GET", "POST"])
 def projects():
@@ -679,17 +728,29 @@ def chat():
     users_raw = cursor.fetchall()
 
     for u in users_raw:
+        cursor.execute(
+            "SELECT COUNT(*) FROM messages WHERE sender_id = ? AND receiver_id = ? AND is_read = 0",
+            (u[0], my_id)
+        )
+        unread_count = cursor.fetchone()[0]
         contacts.append({
             'id': u[0],
             'nom': u[1],
             'initiales': u[1][:2].upper() if u[1] else "?",
-            'active': (str(u[0]) == str(other_user_id))
+            'active': (str(u[0]) == str(other_user_id)),
+            'unread_count': unread_count
         })
 
     messages = []
     active_contact_name = "Sélectionnez un contact"
 
     if other_user_id:
+        cursor.execute(
+            "UPDATE messages SET is_read = 1 WHERE sender_id = ? AND receiver_id = ?", 
+            (other_user_id, my_id)
+        )
+        conn.commit()
+
         cursor.execute("SELECT nom FROM utilisateurs WHERE id = ?", (other_user_id,))
         res = cursor.fetchone()
         if res:
