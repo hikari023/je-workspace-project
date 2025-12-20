@@ -5,19 +5,35 @@ import hashlib
 from datetime import datetime, date
 from urllib.parse import urlencode
 from werkzeug.security import generate_password_hash
+from werkzeug.utils import secure_filename
 
+UPLOAD_FOLDER = 'static/img'
+ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif'}
+MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 Mo
 
+def allowed_file(filename):
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
-def get_gravatar_url(email, size=80, default='identicon', rating='g'):
+def get_avatar(email, size=80, default='identicon', rating='g'):
     """
-    Generates a Gravatar URL for a given email address.
-
-    :param email: The user's email address.
-    :param size: The size of the avatar in pixels (default 80).
-    :param default: The default image type if no gravatar is found (e.g., 'mm', 'identicon', 'monsterid').
-    :param rating: The rating of the avatar (e.g., 'g', 'pg', 'r', 'x').
-    :return: The complete Gravatar image URL.
+    Génère l'URL de l'avatar pour un email donné.
+    Vérifie d'abord dans la BDD s'il existe un avatar personnalisé.
+    Sinon, retourne l'URL Gravatar.
     """
+    avatar_custom = None
+    try:
+        with sqlite3.connect(DATABASE) as conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT avatar FROM utilisateurs WHERE email = ?", (email,))
+            row = cursor.fetchone()
+            if row and row[0]:
+                avatar_custom = row[0]
+    except Exception:
+        pass
+
+    if avatar_custom:
+        return url_for('static', filename=f'img/{avatar_custom}')
+
     email_clean = email.strip().lower()
     email_hash = hashlib.sha256(email_clean.encode('utf-8')).hexdigest()
     query_params = urlencode({
@@ -53,7 +69,7 @@ def get_user_data_full_tuple(email):
     user_data = cursor.fetchone() 
     conn.close()
     if user_data:
-        gravatar_url = get_gravatar_url(user_data[2])
+        gravatar_url = get_avatar(user_data[2])
         return user_data + (gravatar_url,)
     return None
 
@@ -163,7 +179,7 @@ def login():
             session["autorisations"] = utilisateur[4]
             session["email_utilisateur"] = utilisateur[2]  # email
             session["nom_utilisateur"] = utilisateur[1] 
-            session["gravatar_url"] = get_gravatar_url(email)
+            session["gravatar_url"] = get_avatar(email)
             
             # misceleanous (je sais ça sert fondamentalement à rien mais c'est pour me faire plaisir)
             session["devise"] = "eur" # euro ou dollar
@@ -617,7 +633,7 @@ def projects():
 
             projects_list.append(project_data)
 
-        return render_template('projects.html', active_page='projects', projects=projects_list, get_gravatar_url=get_gravatar_url, is_client=is_client)
+        return render_template('projects.html', active_page='projects', projects=projects_list, get_avatar=get_avatar, is_client=is_client)
 
 @app.route('/propositions')
 def proposals():
@@ -981,48 +997,76 @@ def gestion_site():
 
 @app.route('/settings', methods=['GET', 'POST'])
 def settings():
-    print(session)
-    # Sécurité : on vérifie si connecté
     if 'email_utilisateur' not in session:
         return redirect(url_for('login'))
 
     conn = sqlite3.connect(DATABASE)
     cursor = conn.cursor()
 
+    # --- MIGRATION AUTOMATIQUE ---
+    cursor.execute("PRAGMA table_info(utilisateurs)")
+    cols = [col[1] for col in cursor.fetchall()]
+    if 'avatar' not in cols:
+        cursor.execute("ALTER TABLE utilisateurs ADD COLUMN avatar TEXT")
+        conn.commit()
+
     # --- SAUVEGARDE ---
     if request.method == 'POST':
         try:
-            nom         = request.form.get('nom')
-            email       = request.form.get('email')
-            tags_str    = request.form.get('tags')
+            nom = request.form.get('nom')
+            email = request.form.get('email')
+            tags_str = request.form.get('tags')
             nouveau_mdp = request.form.get('new_password')
             
-            # Stocké dans session
             langue = request.form.get('langue')
             devise = request.form.get('devise')
             tags_clean = ",".join([t.strip() for t in tags_str.split(',') if t.strip()]) if tags_str else ""
+            avatar_filename = None
+            
+            if 'avatar' in request.files:
+                file = request.files['avatar']
+                if file and file.filename != '':
 
-            # MAJ BDD
+                    # Vérification taille
+                    file.seek(0, os.SEEK_END)
+                    file_length = file.tell()
+                    file.seek(0)
+
+                    if file_length > MAX_FILE_SIZE:
+                        flash("Erreur : L'image dépasse 5 Mo.", "danger")
+                    elif allowed_file(file.filename):
+                        ext = file.filename.rsplit('.', 1)[1].lower()
+                        cursor.execute("SELECT id FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
+                        uid = cursor.fetchone()[0]
+                        
+                        import time
+                        filename = f"user_{uid}_{int(time.time())}.{ext}"
+                        
+                        if not os.path.exists(UPLOAD_FOLDER):
+                            os.makedirs(UPLOAD_FOLDER)
+                        
+                        file.save(os.path.join(UPLOAD_FOLDER, filename))
+                        avatar_filename = filename
+                    else:
+                        flash("Format d'image non supporté.", "danger")
+
+            query = "UPDATE utilisateurs SET nom = ?, email = ?, tags = ?"
+            params = [nom, email, tags_clean]
+
             if nouveau_mdp:
-                cursor.execute(
-                """
-                    UPDATE utilisateurs 
-                    SET nom = ?, email = ?, tags = ?, password = ? 
-                    WHERE email = ?
-                """, 
-                (nom, email, tags_clean, nouveau_mdp, session['email_utilisateur']))
-            else:
-                cursor.execute(
-                """
-                    UPDATE utilisateurs 
-                    SET nom = ?, email = ?, tags = ?
-                    WHERE email = ?
-                """, 
-                (nom, email, tags_clean, session['email_utilisateur']))
+                query += ", password = ?"
+                params.append(nouveau_mdp)
+            
+            if avatar_filename:
+                query += ", avatar = ?"
+                params.append(avatar_filename)
+            
+            query += " WHERE email = ?"
+            params.append(session['email_utilisateur'])
 
+            cursor.execute(query, tuple(params))
             conn.commit()
 
-            # Cookies
             session['langue'] = langue
             session['devise'] = devise
             session['email_utilisateur'] = email 
@@ -1037,7 +1081,6 @@ def settings():
         finally:
             conn.close()
             
-        # On recharge la page
         return redirect(url_for('settings'))
 
     # --- AFFICHAGE ---
@@ -1048,17 +1091,18 @@ def settings():
     if row:
         utilisateur = list(row)
         
-        # Gestion des tags
-        if utilisateur[4]:
+        if len(utilisateur) > 4 and utilisateur[4]:
             utilisateur[4] = utilisateur[4].split(",")
         else:
-            utilisateur[4] = []
-        
-        utilisateur.append(get_gravatar_url(email=utilisateur[2]))
-        return render_template('settings.html', active_page='settings', user=utilisateur)
+            if len(utilisateur) > 4: utilisateur[4] = []
+
+        # On envoie 'avatar_url' séparément pour être propre dans le template
+        return render_template('settings.html', 
+                               active_page='settings', 
+                               user=utilisateur, 
+                               avatar_url=get_avatar(email=utilisateur[2]))
     
     return redirect(url_for('login'))
-
 
 @app.route("/compte")
 def compte():
