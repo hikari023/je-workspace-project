@@ -931,7 +931,7 @@ def invoices():
 def gestion_site():
     print(f"Contenu de la session : {session}") # Regarde ce qui s'affiche dans ton terminal
 
-    if int(session.get("autorisations")) != 1:
+    if int(session.get("autorisations")) != 3:
         print(int(session.get("autorisations")))
         abort(403)
     
@@ -1106,53 +1106,97 @@ def settings():
 
 @app.route("/compte")
 def compte():
-    user_email = session.get("email_utilisateur")
-    if not user_email:
+
+    if "email_utilisateur" not in session:
         return redirect(url_for("login"))
     
-    user_tuple = get_user_data_full_tuple(user_email)
-    user_id = user_tuple[0]
-    user_role = user_tuple[5] # 1: Intervenant, 2: Client
-    aujourdhui = date.today().isoformat()
-
     conn = sqlite3.connect(DATABASE)
     cursor = conn.cursor()
 
-    # --- MESSAGES NON LUS => client + interv ---
-    cursor.execute("SELECT COUNT(*) FROM messages WHERE receiver_id = ? AND is_read = 0", (user_id,))
-    unread_count = cursor.fetchone()[0]
+    cursor.execute("SELECT id, autorisations, email FROM utilisateurs WHERE email = ?", (session["email_utilisateur"],))
+    me = cursor.fetchone()
+    
+    if not me:
+        conn.close()
+        session.pop("email_utilisateur", None)
+        return redirect(url_for("login"))
 
-    # Pour les clients
-    if user_role == 2:
-        # Projets en cours (total)
-        cursor.execute("SELECT * FROM commandes WHERE id_client = (SELECT id FROM client WHERE email = ?)", (user_email,))
-        projects_list = cursor.fetchall()
-        
-        # Demandes en attente (statut 'waiting')
-        cursor.execute("SELECT COUNT(*) FROM commandes WHERE id_client = (SELECT id FROM client WHERE email = ?) AND status = 'waiting'", (user_email,))
-        waiting_count = cursor.fetchone()[0]
-        
-        # Factures en retard
-        cursor.execute("SELECT COUNT(*) FROM commandes WHERE id_client = (SELECT id FROM client WHERE email = ?) AND status = 'won' AND date_fin < ?", (user_email, aujourdhui))
-        overdue_count = cursor.fetchone()[0]
-        
-        # Pas d'opportunités pour les clients
-        opp_count = 0
+    my_id, my_auth, my_email = me
+    target_id_param = request.args.get('id')
 
-    # Pour les intervenants
+    if target_id_param:
+        try:
+            target_id = int(target_id_param)
+        except ValueError:
+            target_id = my_id
     else:
-        # Missions en cours (assignées)
-        cursor.execute("SELECT * FROM commandes WHERE id_intervenants = ?", (user_id,))
-        projects_list = cursor.fetchall()
+        target_id = my_id
+    can_view = (target_id == my_id)
+
+    if not can_view:
+        cursor.execute("SELECT autorisations FROM utilisateurs WHERE id = ?", (target_id,))
+        res = cursor.fetchone()
         
-        # Nouvelles opportunités (projets 'waiting' sans intervenant) pour l'instant mais à changer
-        cursor.execute("SELECT COUNT(*) FROM commandes WHERE id_intervenants IS NULL AND status = 'waiting'")
-        opp_count = cursor.fetchone()[0]
-        
-        cursor.execute("SELECT COUNT(*) FROM commandes WHERE id_intervenants = ? AND status = 'won' AND date_fin < ?", (user_id, aujourdhui))
-        overdue_count = cursor.fetchone()[0]
-        
-        waiting_count = 0
+        if res:
+            target_auth = res[0]
+            
+            if my_auth == 3:
+                can_view = True
+            
+            elif my_auth == 2 and target_auth == 1:
+                can_view = True
+            
+        else:
+            conn.close()
+            flash("Profil introuvable.", "danger")
+            return redirect(url_for("compte"))
+
+    if not can_view:
+        conn.close()
+        flash("Vous n'avez pas la permission d'accéder à ce profil.", "danger")
+        return redirect(url_for("compte"))
+
+    if target_id == my_id:
+        target_email = my_email
+    else:
+        cursor.execute("SELECT email FROM utilisateurs WHERE id = ?", (target_id,))
+        target_email = cursor.fetchone()[0]
+
+    user_tuple = get_user_data_full_tuple(target_email)
+    target_role = user_tuple[5]
+    
+    unread_count = 0
+    waiting_count = 0
+    overdue_count = 0
+    opp_count = 0
+    projects_list = []
+    
+    aujourdhui = date.today().isoformat()
+    is_me = (target_id == my_id)
+
+    if is_me:
+        cursor.execute("SELECT COUNT(*) FROM messages WHERE receiver_id = ? AND is_read = 0", (my_id,))
+        unread_count = cursor.fetchone()[0]
+
+        if my_auth == 2:
+            cursor.execute("SELECT * FROM commandes WHERE id_client = (SELECT id FROM client WHERE email = ?)", (my_email,))
+            projects_list = cursor.fetchall()
+            cursor.execute("SELECT COUNT(*) FROM commandes WHERE id_client = (SELECT id FROM client WHERE email = ?) AND status = 'waiting'", (my_email,))
+            waiting_count = cursor.fetchone()[0]
+            cursor.execute("SELECT COUNT(*) FROM commandes WHERE id_client = (SELECT id FROM client WHERE email = ?) AND status = 'won' AND date_fin < ?", (my_email, aujourdhui))
+            overdue_count = cursor.fetchone()[0]
+        else:
+            cursor.execute("SELECT * FROM commandes WHERE id_intervenants = ?", (my_id,))
+            projects_list = cursor.fetchall()
+            cursor.execute("SELECT COUNT(*) FROM commandes WHERE id_intervenants IS NULL AND status = 'waiting'")
+            opp_count = cursor.fetchone()[0]
+            cursor.execute("SELECT COUNT(*) FROM commandes WHERE id_intervenants = ? AND status = 'won' AND date_fin < ?", (my_id, aujourdhui))
+            overdue_count = cursor.fetchone()[0]
+
+    else:
+        if target_role == 1: 
+             cursor.execute("SELECT * FROM commandes WHERE id_intervenants = ?", (target_id,))
+             projects_list = cursor.fetchall()
 
     conn.close()
 
@@ -1164,7 +1208,8 @@ def compte():
         waiting_projects=waiting_count,
         opportunities=opp_count,
         overdue_invoices=overdue_count,
-        active_page="compte"
+        active_page="compte",
+        is_me=is_me  # IMPORTANT : On envoie ce flag au template
     )
 
 
