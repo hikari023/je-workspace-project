@@ -20,15 +20,12 @@
 
             <div class="navbar-right">
                 {% if session.get('email_utilisateur') %}
-                <a class="navbar-link-profile" href="{{ url_for('compte') }}">
-                    <img src="{{ session['gravatar_url'] }}" class="avatar-mini-nav" alt="Avatar">
-                    <span>{{ session['nom_utilisateur'] }}</span>
-                </a>
 
+                    <a class="navbar-link-profile" href="{{ url_for('compte') }}">
+                        <img src="{{ session['gravatar_url'] }}" class="avatar-mini-nav" alt="Avatar">
+                        <span>{{ session['nom_utilisateur'] }}</span>
+                    </a>
                     <a class="navbar-link btn-logout" href="{{ url_for('logout') }}">Se déconnecter</a>
-                {% else %}
-                    <a class="navbar-link" href="{{ url_for('login') }}">Se connecter</a>
-                    <a class="navbar-link navbar-link-primary" href="{{ url_for('register') }}">S'inscrire</a>
                 {% endif %}
             </div>
         </div>
@@ -65,7 +62,6 @@
             <div class="bottom-menu">
                 <a href="{{ url_for('compte') }}" class="menu-item account-menu-item {% if active_page == 'compte' %}active{% endif %}">
                     <img src="{{ session['gravatar_url'] }}" class="avatar-mini-sidebar" alt="Avatar">
-
                 <a href="{{ url_for('settings') }}" class="menu-item {% if active_page == 'settings' %}active{% endif %}">Settings</a>
             </div>
         </nav>
