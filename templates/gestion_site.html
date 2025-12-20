@@ -9,7 +9,11 @@
         <button onclick = "openPopup()" class="btn-primary">ajout .csv</button>
        
     </div>
+    <div class="gsite-search">
+        <input type="text" id="name-search" placeholder="Recherche">🔎
+    </div>
 
+    
     <div class = "overlay-popup">
         <div class = 'content-popup'>
             <h1> Ajouter un fichier :</h1>
@@ -35,10 +39,10 @@
     
             <tbody>
                 {% for user in users %}
-                <tr onclick="location.href='{{ url_for('compte', id=user['id']) }}'">
+                <tr class ="name-item" onclick="location.href='{{ url_for('compte', id=user['id']) }}'">
                     <td>{{ loop.index }}</td>
                     <td>{{ user['id'] }}</td>
-                    <td>{{ user['nom'] }}</td>
+                    <td class="name-select">{{ user['nom'] }}</td><!-- Pour la fonction de recherche-->
                     <td>{{ user['email'] }}</td>
                     <td>{{ user['tags'] if user['tags'] else '-' }}</td> <!-- certains avaient None-->
                     <td style="text-align: right;">
@@ -70,8 +74,25 @@
     window.addEventListener('click', (event) => {
     if (event.target === popup) {
         popup.classList.remove('activate-popup');
-    }
-});
+    }});
+    document.addEventListener("DOMContentLoaded", function() {
+        const searchInput = document.getElementById('name-search');
+        const tableau = document.querySelectorAll('.name-item');// contrairement à chat,ici c'est un tableau
+
+        searchInput.addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+
+            tableau.forEach(element => {
+                const name = element.querySelector('.name-select').textContent.toLowerCase();
+                if(name.includes(searchTerm)){
+                    element.style.display = "";
+                } else{
+                    element.style.display = "none";
+                }
+            });
+        });
+    });
+
 </script>
 
 {% endblock %}

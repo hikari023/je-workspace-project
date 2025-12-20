@@ -939,29 +939,26 @@ def invoices():
 
 
 
-@app.route('/gestion_site',methods=['GET', 'POST']) # TODO: 
+@app.route('/gestion_site',methods=['GET', 'POST']) 
 def gestion_site():
-    print(f"Contenu de la session : {session}") # Regarde ce qui s'affiche dans ton terminal
+
+    if 'email_utilisateur' not in session:
+        return redirect(url_for('login'))
+
 
     if int(session.get("autorisations")) != 3:
         print(int(session.get("autorisations")))
         abort(403)
     
     data_user = sqlite3.connect(DATABASE)
-    # On sélectionne toutes les colonnes de la table 'utilisateurs'
     data_user.row_factory = sqlite3.Row
     requete = 'SELECT id, nom, email, tags, autorisations FROM utilisateurs'
     user_list = data_user.execute(requete).fetchall()
-    
-
-    # Ajout d'un fichier .csv dans la bdd 
-
-    data_user = sqlite3.connect(DATABASE)
     cursor = data_user.cursor()
+    
+    sub_name = request.args.get('search')
 
-    
-    
-    def csv_add (f) :
+    def csv_add (f) :#ajout d'un .csv
         b = True
         ind_nom =0
         ind_mail =0

@@ -161,7 +161,7 @@ h1 span { color: #22c55e; font-weight: bold; }
 .kpi-trend.positive { color: #22c55e; }
 .kpi-trend.negative { color: #ef4444; }
 .kpi-trend.neutral { color: #9ca3af; }
-.table-card { overflow: hidden; }
+.table-card { overflow: hidden;}
 .invoice-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .invoice-table th { background-color: #f9fafb; color: #6b7280; text-align: left; padding: 15px 20px; font-weight: 600; text-transform: uppercase; font-size: 12px; border-bottom: 1px solid #e5e7eb; }
 .invoice-table td { padding: 15px 20px; border-bottom: 1px solid #f3f4f6; color: #374151; }
@@ -181,12 +181,16 @@ h1 span { color: #22c55e; font-weight: bold; }
 /* --- Gestion site --- */
 .gsite-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
 .gsite-table-card { overflow: hidden; }
-.gsite-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-.gsite-table th { background-color: #f9fafb; color: #6b7280; text-align: left; padding: 15px 20px; font-weight: 600; text-transform: uppercase; font-size: 12px; border-bottom: 1px solid #e5e7eb; }
+.gsite-table { width: 100%; border-collapse: collapse; font-size: 14px;}
+.gsite-table th { background-color: #f9fafb; color: #6b7280; text-align: left; padding: 15px 20px; font-weight: 600; text-transform: uppercase; font-size: 12px; border-bottom: 1px solid #e5e7eb;padding-top: 15px; }
 .gsite-table td { padding: 15px 20px; border-bottom: 1px solid #f3f4f6; color: #374151; }
-.gsite-table tbody tr:hover { background-color: #f9fafb; }
+.gsite-table tbody tr:hover { background-color: #f9fafb;}
 .gsite-table tbody tr:last-child td { border-bottom: none; }
 .gsite-right{display: flex; justify-content: flex-end; align-items: flex-end; padding: 20px;}
+.gsite-search{border-radius: 30px; background-color :#22c55e;border-style: solid; border-width: 2px;display: flex; align-items: center; padding: 3px 15px;max-width: 200px ;border-color: #22c55e; }
+.gsite-search input {border: none;outline: none;background: transparent;flex-grow: 1; display: flex; align-items: center; color:#ffffff; font-weight: bold}
+.gsite-search input::placeholder {color:#ffffff; font-weight: bold}/*Trop bien ça*/
+
 
 /* --- PROJECTS --- */
 .projects-container { padding-bottom: 50px; }
