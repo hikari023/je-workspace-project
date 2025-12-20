@@ -719,7 +719,26 @@ def chat():
     my_id     = user_data[0]
     my_auth   = user_data[1]
 
+    if my_auth == 1:
+        query_contacts = "SELECT id, nom FROM utilisateurs WHERE autorisations > 1 AND id != ?"
+    elif my_auth == 2:
+        query_contacts = "SELECT id, nom FROM utilisateurs WHERE autorisations = 1 AND id != ?"
+    else:
+        query_contacts = "SELECT id, nom FROM utilisateurs WHERE id != ?"
+        
+    cursor.execute(query_contacts, (my_id,))
+    users_raw = cursor.fetchall()
+    allowed_ids = [u[0] for u in users_raw]
     other_user_id = request.args.get('contact_id')
+    
+    if other_user_id:
+        try:
+            other_user_id = int(other_user_id)
+            if other_user_id not in allowed_ids:
+                flash("Vous n'avez pas le droit de contacter cette personne.", "danger")
+                other_user_id = None 
+        except ValueError:
+            other_user_id = None
 
     if request.method == 'POST' and other_user_id:
         content = request.form.get('message')
@@ -732,28 +751,22 @@ def chat():
             conn.commit()
             return redirect(url_for('chat', contact_id=other_user_id))
 
-    # --- AFFICHAGE (GET) ---
     contacts = []
-    
-    if my_auth == 1:
-        query_contacts = "SELECT id, nom FROM utilisateurs WHERE autorisations > 1"
-    else:
-        query_contacts = "SELECT id, nom FROM utilisateurs WHERE autorisations = 1"
-        
-    cursor.execute(query_contacts)
-    users_raw = cursor.fetchall()
-
     for u in users_raw:
+        u_id = u[0]
+        u_nom = u[1]
+        
         cursor.execute(
             "SELECT COUNT(*) FROM messages WHERE sender_id = ? AND receiver_id = ? AND is_read = 0",
-            (u[0], my_id)
+            (u_id, my_id)
         )
         unread_count = cursor.fetchone()[0]
+        
         contacts.append({
-            'id': u[0],
-            'nom': u[1],
-            'initiales': u[1][:2].upper() if u[1] else "?",
-            'active': (str(u[0]) == str(other_user_id)),
+            'id': u_id,
+            'nom': u_nom,
+            'initiales': u_nom[:2].upper() if u_nom else "?",
+            'active': (u_id == other_user_id),
             'unread_count': unread_count
         })
 
@@ -784,11 +797,10 @@ def chat():
         
         for msg in raw_msgs:
             is_me = (msg[0] == my_id)
-            
             messages.append({
                 'is_me': is_me,
                 'text': msg[1],
-                'time': msg[2][11:16]
+                'time': msg[2][11:16] if msg[2] else ""
             })
 
     conn.close()
@@ -799,7 +811,6 @@ def chat():
                            messages=messages, 
                            active_contact_name=active_contact_name,
                            selected_id=other_user_id)
-
 
 @app.route('/tinder/action/<int:target_id>/<action>', methods=['POST'])
 def tinder_action(target_id, action):
