@@ -8,7 +8,9 @@
             <div class="page-header">
                 <h1>Paramètres</h1>
                 <div class="header-actions">
-                    <button type="button" class="btn-secondary" onclick="window.location.reload()">Annuler</button>
+                    <a href="{{ url_for('compte') }}" class="btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center;">
+                        Annuler
+                    </a>
                     <button type="submit" class="btn-primary">Enregistrer les modifications</button>
                 </div>
             </div>

@@ -12,7 +12,11 @@
 
     <div class = "overlay-popup">
         <div class = 'content-popup'>
-            <p> Ceci est un test</p>
+            <h1> Ajouter un fichier :</h1>
+            <form method="POST" action = "/gestion_site" enctype="multipart/form-data">
+                <input type="file" id = "fichier" name ="fichier" accept=".csv"> <!-- https://developer.mozilla.org/fr/docs/Web/HTML/Reference/Elements/input/file -->
+                <button type="submit" class="btn-primary">Confirmer</button>
+            </form>
         </div>
     </div>
 
@@ -33,15 +37,12 @@
                 {% for user in users %}
                 <tr>
                     <td>{{ loop.index }}</td>
-                    
                     <td>{{ user['id'] }}</td>
                     <td>{{ user['nom'] }}</td>
                     <td>{{ user['email'] }}</td>
-                    
-                    <td>{{ user['tags'] if user['tags'] else '-' }}</td>
-                    
+                    <td>{{ user['tags'] if user['tags'] else '-' }}</td> <!-- certains avaient None-->
                     <td style="text-align: right;">
-                        {{ user['autorisations'] if user['autorisations'] is not none else '0' }}
+                        {{ user['autorisations'] if user['autorisations'] is not none else '-' }}
                     </td>
                 </tr>
                 {% endfor %}
@@ -54,12 +55,12 @@
 
     const openPopup = () => {
         const popup = document.querySelector(".overlay-popup");
-        popup.classList.toggle('activate-popup')
+        popup.classList.toggle('activate-popup')// on/off
     }
 
     const popup = document.querySelector(".overlay-popup");
 
-    // plutot d'utiliser une croix, il parait mieux de cliquer en dehors (à discuter)
+    // plutot d'utiliser une croix, il plus beau de clisuer dehors (le bouton 'x' était moche :( ))
     window.addEventListener('click', (event) => {
     if (event.target === popup) {
         popup.classList.remove('activate-popup');

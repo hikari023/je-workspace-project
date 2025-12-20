@@ -850,7 +850,7 @@ def invoices():
 
 
 
-@app.route('/gestion_site') # TODO: 
+@app.route('/gestion_site',methods=['GET', 'POST']) # TODO: 
 def gestion_site():
     print(f"Contenu de la session : {session}") # Regarde ce qui s'affiche dans ton terminal
 
@@ -863,7 +863,58 @@ def gestion_site():
     data_user.row_factory = sqlite3.Row
     requete = 'SELECT id, nom, email, tags, autorisations FROM utilisateurs'
     user_list = data_user.execute(requete).fetchall()
-    data_user.close()
+    
+
+    # Ajout d'un fichier .csv dans la bdd 
+
+    data_user = sqlite3.connect(DATABASE)
+    cursor = data_user.cursor()
+
+    
+    
+    def csv_add (f) :
+        b = True
+        ind_nom =0
+        ind_mail =0
+        ind_tag=0
+        ind_aut =0
+        ind_mdp =0
+        lignes = f.splitlines()
+        for ligne in lignes:
+            lign = ligne.split(';')
+            if b : 
+                i = 0
+                for p in lign :
+                    if p == 'Nom' or p == 'Noms' or p == 'nom' or  p == 'noms' :
+                        ind_nom =i
+                    if p == 'email' or p == 'Email' :
+                        ind_mail =i
+                    if p == 'password' or p == 'Password' :
+                       ind_mdp =i
+                    if p == 'tags' or p == 'Tags' or p == 'Tag' or  p == 'tag' :
+                       ind_tag=i
+                    if p == 'autorisations' or p == 'autorisation' or p == 'Autorisations' or  p == 'Autorisation' :
+                        ind_aut =i
+                    i+= 1
+                b=False
+            else :
+                cursor.execute("SELECT * FROM utilisateurs WHERE email = ?", (lign[ind_mail],))
+                utilisateur = cursor.fetchone()
+
+                if utilisateur is None :
+                    data_user.execute(
+                        "INSERT INTO utilisateurs (nom, email, password, tags, autorisations) VALUES (?, ?, ?, ?, ?)",
+                    (lign[ind_nom], lign[ind_mail], lign[ind_mdp], lign[ind_tag], lign[ind_aut]),
+                    )
+        data_user.commit()
+    
+    if request.method == 'POST' : 
+        fichier = request.files.get('fichier')
+        if fichier and fichier.filename!= '' : # tu m'étonne que ça marche pas quand je met pas de fichier
+            file = fichier.read().decode("utf-8") 
+            csv_add(file)
+    data_user.close()    
+
     return render_template('gestion_site.html', active_page='gestion_site', users = user_list)
 
 
@@ -955,11 +1006,62 @@ def compte():
         return redirect(url_for("login"))
     
     user_tuple = get_user_data_full_tuple(user_email)
-    if user_tuple is None:
-        session.pop("email_utilisateur", None)
-        return redirect(url_for("login"))
-    
-    return render_template("compte.html", user=user_tuple, active_page="compte")
+    user_id = user_tuple[0]
+    user_role = user_tuple[5] # 1: Intervenant, 2: Client
+    aujourdhui = date.today().isoformat()
+
+    conn = sqlite3.connect(DATABASE)
+    cursor = conn.cursor()
+
+    # --- MESSAGES NON LUS => client + interv ---
+    cursor.execute("SELECT COUNT(*) FROM messages WHERE receiver_id = ? AND is_read = 0", (user_id,))
+    unread_count = cursor.fetchone()[0]
+
+    # Pour les clients
+    if user_role == 2:
+        # Projets en cours (total)
+        cursor.execute("SELECT * FROM commandes WHERE id_client = (SELECT id FROM client WHERE email = ?)", (user_email,))
+        projects_list = cursor.fetchall()
+        
+        # Demandes en attente (statut 'waiting')
+        cursor.execute("SELECT COUNT(*) FROM commandes WHERE id_client = (SELECT id FROM client WHERE email = ?) AND status = 'waiting'", (user_email,))
+        waiting_count = cursor.fetchone()[0]
+        
+        # Factures en retard
+        cursor.execute("SELECT COUNT(*) FROM commandes WHERE id_client = (SELECT id FROM client WHERE email = ?) AND status = 'won' AND date_fin < ?", (user_email, aujourdhui))
+        overdue_count = cursor.fetchone()[0]
+        
+        # Pas d'opportunités pour les clients
+        opp_count = 0
+
+    # Pour les intervenants
+    else:
+        # Missions en cours (assignées)
+        cursor.execute("SELECT * FROM commandes WHERE id_intervenants = ?", (user_id,))
+        projects_list = cursor.fetchall()
+        
+        # Nouvelles opportunités (projets 'waiting' sans intervenant) pour l'instant mais à changer
+        cursor.execute("SELECT COUNT(*) FROM commandes WHERE id_intervenants IS NULL AND status = 'waiting'")
+        opp_count = cursor.fetchone()[0]
+        
+        cursor.execute("SELECT COUNT(*) FROM commandes WHERE id_intervenants = ? AND status = 'won' AND date_fin < ?", (user_id, aujourdhui))
+        overdue_count = cursor.fetchone()[0]
+        
+        waiting_count = 0
+
+    conn.close()
+
+    return render_template(
+        "compte.html", 
+        user=user_tuple, 
+        unread_messages=unread_count, 
+        projects=projects_list,
+        waiting_projects=waiting_count,
+        opportunities=opp_count,
+        overdue_invoices=overdue_count,
+        active_page="compte"
+    )
+
 
 @app.route('/intervenants')
 def intervenants():
