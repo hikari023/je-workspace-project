@@ -8,6 +8,10 @@ __pycache__/
 *.db-wal
 *.db-shm
 
+#for test 
+test.csv
+
+
 # C extensions
 *.so
 
