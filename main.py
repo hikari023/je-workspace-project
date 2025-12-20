@@ -1130,16 +1130,19 @@ def settings():
     return redirect(url_for('login'))
 
 @app.route("/compte")
-def compte():
-
+@app.route("/compte/<int:id>")# il fallait le rajouter sinon on n'allait que sur notre propre compte
+def compte(id = None): # comme elle varie, on déclare
     if "email_utilisateur" not in session:
         return redirect(url_for("login"))
     
     conn = sqlite3.connect(DATABASE)
     cursor = conn.cursor()
 
-    cursor.execute("SELECT id, autorisations, email FROM utilisateurs WHERE email = ?", (session["email_utilisateur"],))
-    me = cursor.fetchone()
+    if id : # on a sélectioné quelqu'un
+        cursor.execute("SELECT id, autorisations, email FROM utilisateurs WHERE id = ?", (id,))
+    else : # c'est nous !
+        cursor.execute("SELECT id, autorisations, email FROM utilisateurs WHERE email = ?", (session["email_utilisateur"],))
+    me = cursor.fetchone() # bon je laisse me pour l'instant mais faudra changer en users
     
     if not me:
         conn.close()

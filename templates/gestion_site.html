@@ -35,7 +35,7 @@
     
             <tbody>
                 {% for user in users %}
-                <tr>
+                <tr onclick="window.location.href='{{ url_for('compte', id=user['id']) }}'" style="cursor: pointer;">
                     <td>{{ loop.index }}</td>
                     <td>{{ user['id'] }}</td>
                     <td>{{ user['nom'] }}</td>
