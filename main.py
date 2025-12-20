@@ -1,4 +1,5 @@
-from flask import Flask, request, render_template, redirect, url_for, session, flash, jsonify, abort
+from flask import Flask, request, render_template, redirect, url_for, session, flash, jsonify, abort, send_file
+import csv
 import os
 import sqlite3
 import hashlib
@@ -996,11 +997,24 @@ def gestion_site():
                     )
         data_user.commit()
     
+
+
     if request.method == 'POST' : 
-        fichier = request.files.get('fichier')
-        if fichier and fichier.filename!= '' : # tu m'étonne que ça marche pas quand je met pas de fichier
-            file = fichier.read().decode("utf-8") 
-            csv_add(file)
+        action = request.form.get('action') # on va chercher l'action qui est effectué
+        if action == 'import-csv' :
+            #print("correcte")
+            fichier = request.files.get('fichier')
+            if fichier and fichier.filename!= '' : # tu m'étonne que ça marche pas quand je met pas de fichier
+                file = fichier.read().decode("utf-8") 
+                csv_add(file)
+        if action == 'export-csv' : # ça à l'air difficile ?
+            cursor.execute('SELECT * FROM utilisateurs')
+            with open("utilisateurs.csv", "w", newline='') as csv_f:
+                csv_w = csv.writer(csv_f)
+                csv_w.writerow([i[0] for i in cursor.description])
+                csv_w.writerows(cursor.fetchall())
+            data_user.close()
+        return send_file("utilisateurs.csv", as_attachment=True) # en False ça peut juste lire de façon brut (Flask le GOAT : https://tedboy.github.io/flask/generated/flask.send_file.html)
     data_user.close()    
 
     return render_template('gestion_site.html', active_page='gestion_site', users = user_list)

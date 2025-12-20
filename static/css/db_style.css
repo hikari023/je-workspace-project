@@ -186,6 +186,8 @@ h1 span { color: #22c55e; font-weight: bold; }
 .gsite-table td { padding: 15px 20px; border-bottom: 1px solid #f3f4f6; color: #374151; }
 .gsite-table tbody tr:hover { background-color: #f9fafb; }
 .gsite-table tbody tr:last-child td { border-bottom: none; }
+.gsite-right{display: flex; justify-content: flex-end; align-items: flex-end; padding: 20px;}
+
 /* --- PROJECTS --- */
 .projects-container { padding-bottom: 50px; }
 .header-left { display: flex; flex-direction: column; gap: 10px; }

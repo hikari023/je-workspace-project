@@ -7,7 +7,7 @@
     <div class="gsite-header">
         <h1>Utilisateurs</h1>
         <button onclick = "openPopup()" class="btn-primary">ajout .csv</button>
-
+       
     </div>
 
     <div class = "overlay-popup">
@@ -15,7 +15,7 @@
             <h1> Ajouter un fichier :</h1>
             <form method="POST" action = "/gestion_site" enctype="multipart/form-data">
                 <input type="file" id = "fichier" name ="fichier" accept=".csv"> <!-- https://developer.mozilla.org/fr/docs/Web/HTML/Reference/Elements/input/file -->
-                <button type="submit" class="btn-primary">Confirmer</button>
+                <button type="submit" name="action" value ="import-csv"class="btn-primary">Confirmer</button>
             </form>
         </div>
     </div>
@@ -49,6 +49,12 @@
             </tbody>
         </table>
     </div>
+    <div class="gsite-right">
+        <form method="POST" action = "/gestion_site" enctype="multipart/form-data">
+            <button type="submit" name="action" value ="export-csv" class="btn-primary">Exporter</button>
+        </form>
+    </div>
+    
 </div>
 
 <script>
