@@ -1011,7 +1011,7 @@ def gestion_site():
                 csv_w.writerow([i[0] for i in cursor.description])
                 csv_w.writerows(cursor.fetchall())
             data_user.close()
-        return send_file("utilisateurs.csv", as_attachment=True) # en False ça peut juste lire de façon brut (Flask le GOAT : https://tedboy.github.io/flask/generated/flask.send_file.html)
+            return send_file("utilisateurs.csv", as_attachment=True) # en False ça peut juste lire de façon brut (Flask le GOAT : https://tedboy.github.io/flask/generated/flask.send_file.html)
     data_user.close()    
 
     return render_template('gestion_site.html', active_page='gestion_site', users = user_list)

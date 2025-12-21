@@ -6,7 +6,7 @@
         
     <div class="gsite-header">
         <h1>Utilisateurs</h1>
-        <button onclick = "openPopup()" class="btn-primary">ajout .csv</button>
+        <button onclick = "openPopup()" class="btn-primary">Importer</button>
        
     </div>
     <div class="gsite-search">
@@ -18,8 +18,12 @@
         <div class = 'content-popup'>
             <h1> Ajouter un fichier :</h1>
             <form method="POST" action = "/gestion_site" enctype="multipart/form-data">
-                <input type="file" id = "fichier" name ="fichier" accept=".csv"> <!-- https://developer.mozilla.org/fr/docs/Web/HTML/Reference/Elements/input/file -->
-                <button type="submit" name="action" value ="import-csv"class="btn-primary">Confirmer</button>
+                <div>
+                    <input type="file" id = "fichier" name ="fichier" accept=".csv"> <!-- https://developer.mozilla.org/fr/docs/Web/HTML/Reference/Elements/input/file -->
+                </div>
+                <div class = "gsite-right">
+                    <button type="submit" name="action" value ="import-csv"class="btn-primary">Confirmer</button>
+                </div>
             </form>
         </div>
     </div>
@@ -75,6 +79,7 @@
     if (event.target === popup) {
         popup.classList.remove('activate-popup');
     }});
+
     document.addEventListener("DOMContentLoaded", function() {
         const searchInput = document.getElementById('name-search');
         const tableau = document.querySelectorAll('.name-item');// contrairement à chat,ici c'est un tableau
@@ -85,7 +90,7 @@
             tableau.forEach(element => {
                 const name = element.querySelector('.name-select').textContent.toLowerCase();
                 if(name.includes(searchTerm)){
-                    element.style.display = "";
+                    element.style.display = "";// bah? j'ai rétiré flex pour voir et ça marche -_-
                 } else{
                     element.style.display = "none";
                 }
