@@ -44,6 +44,56 @@ def get_avatar(email, size=80, default='identicon', rating='g'):
     })
     return f"https://www.gravatar.com/avatar/{email_hash}?{query_params}"
 
+def parse_list_field(raw_value):
+    if not raw_value:
+        return []
+    return [item.strip() for item in raw_value.replace("\n", ",").split(",") if item.strip()]
+
+def parse_id_list(raw_value):
+    if not raw_value:
+        return []
+    ids = []
+    for item in raw_value.replace("\n", ",").split(","):
+        item = item.strip()
+        if not item:
+            continue
+        try:
+            ids.append(int(item))
+        except ValueError:
+            continue
+    return ids
+
+def parse_jalons_text(raw_value):
+    jalons = []
+    for line in (raw_value or "").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if "|" in line:
+            date_part, nom = line.split("|", 1)
+        elif ":" in line:
+            date_part, nom = line.split(":", 1)
+        else:
+            date_part, nom = "", line
+        jalons.append({
+            "date": date_part.strip(),
+            "nom": nom.strip()
+        })
+    return jalons
+
+def create_jalons_from_text(cursor, raw_value):
+    jalons = parse_jalons_text(raw_value)
+    jalon_ids = []
+    for jalon in jalons:
+        if not jalon["nom"]:
+            continue
+        cursor.execute(
+            "INSERT INTO jalon (nom, taches, date_limite) VALUES (?, ?, ?)",
+            (jalon["nom"], "", jalon["date"] or None),
+        )
+        jalon_ids.append(cursor.lastrowid)
+    return jalon_ids
+
 DATABASE = 'static/dk_bdd.db'
 
 app = Flask(__name__)
@@ -111,6 +161,8 @@ def ensure_project_tables(cursor):
             jalons_id INTEGER,
             status TEXT,
             description TEXT,
+            cdp_email TEXT,
+            intervenants TEXT,
             FOREIGN KEY (id_intervenants) REFERENCES utilisateurs(id),
             FOREIGN KEY (id_client) REFERENCES client(id),
             FOREIGN KEY (jalons_id) REFERENCES jalon(id)
@@ -331,42 +383,85 @@ def dashboard():
 
 @app.route('/projets', methods=["GET", "POST"])
 def projects():
+    # Securite: on doit etre connecte
     if 'email_utilisateur' not in session:
         return redirect(url_for('login'))
 
     conn = sqlite3.connect(DATABASE)
     cursor = conn.cursor()
 
+    # On s'assure que les tables et colonnes existent
     ensure_project_tables(cursor)
 
-    # On s'assure que la colonne description existe pour stocker la demande détaillée du client
     cursor.execute("PRAGMA table_info(commandes)")
     commandes_columns = [col[1] for col in cursor.fetchall()]
     if 'description' not in commandes_columns:
         cursor.execute("ALTER TABLE commandes ADD COLUMN description TEXT")
         conn.commit()
+    if 'cdp_email' not in commandes_columns:
+        cursor.execute("ALTER TABLE commandes ADD COLUMN cdp_email TEXT")
+        conn.commit()
+    if 'intervenants' not in commandes_columns:
+        cursor.execute("ALTER TABLE commandes ADD COLUMN intervenants TEXT")
+        conn.commit()
 
+    # Infos utilisateur courant
+    cursor.execute(
+        "SELECT id, autorisations, nom, email FROM utilisateurs WHERE email = ?",
+        (session['email_utilisateur'],),
+    )
+    user_data = cursor.fetchone()
+    if not user_data:
+        conn.close()
+        return redirect(url_for('login'))
+
+    user_id, raw_role, user_name, user_email = user_data
+    try:
+        user_role = int(raw_role)
+    except (TypeError, ValueError):
+        # compatibilite avec d'anciens comptes
+        user_role = 2 if str(raw_role).lower() == "client" else 0
+
+    is_admin = (user_role == 3)
+
+    # Si on ouvre une fiche projet specifique
     project_id = request.args.get('p')
     if project_id:
-
-        # Protection Pour éviter que des chenapants éssaie de consulter un projet sans en faire partie
+        # Controle d'acces minimal
         query = """--sql
             SELECT u.email, cl.email FROM commandes c
             LEFT JOIN client cl ON c.id_client = cl.id
             LEFT JOIN utilisateurs u ON c.id_intervenants = u.id
             WHERE c.id = ?
             """
-        
+
         cursor.execute(query, (project_id,))
         res = cursor.fetchone()
-        
-        print(session)
-        if ((not res) or (session["email_utilisateur"] not in res)) and (res[0] is not None):
+
+        if not res:
+            conn.close()
+            flash("Projet introuvable.", "danger")
+            return redirect(url_for('projects'))
+
+        cursor.execute(
+            "SELECT c.cdp_email, c.intervenants FROM commandes c WHERE c.id = ?",
+            (project_id,),
+        )
+        access_row = cursor.fetchone() or ("", "")
+        access_intervenants = parse_list_field(access_row[1])
+        is_cdp_access = (user_email == access_row[0])
+        is_intervenant_access = (user_email in access_intervenants)
+
+        if (not is_admin) and (session["email_utilisateur"] not in res) and (not is_cdp_access) and (not is_intervenant_access):
+            conn.close()
             flash("Accès refusé", "danger")
             return redirect(url_for('projects'))
 
+        # Si on modifie le projet
         if request.method == "POST":
             form_data = request.form
+            action = (form_data.get("action") or "edit_project").strip()
+
             titre = (form_data.get("titre") or "").strip()
             description = (form_data.get("description") or "").strip()
             date_fin = (form_data.get("date_fin") or "").strip() or None
@@ -375,6 +470,40 @@ def projects():
             tags_list = [t.strip() for t in tags_input.split(',') if t.strip()]
             tags_value = ",".join(tags_list)
 
+            # Mise a jour planning (jalons + intervenants)
+            if action == "planning":
+                if not (is_admin or is_cdp_access):
+                    flash("Accès refusé", "danger")
+                    return redirect(url_for('projects', p=project_id))
+
+                intervenants_input = (form_data.get("intervenants") or "").strip()
+                intervenants_list = parse_list_field(intervenants_input)
+                jalons_raw = (form_data.get("jalons") or "").strip()
+
+                intervenants_value = ",".join(intervenants_list) if intervenants_list else ""
+                jalon_ids = create_jalons_from_text(cursor, jalons_raw)
+                jalons_id_value = ",".join(str(jid) for jid in jalon_ids) if jalon_ids else None
+
+                update_fields = [
+                    "intervenants = ?",
+                    "jalons_id = ?",
+                ]
+                update_values = [intervenants_value, jalons_id_value]
+
+                update_values.append(project_id)
+                cursor.execute(
+                    "UPDATE commandes SET intervenants = ?, jalons_id = ? WHERE id = ?",
+                    (intervenants_value, jalons_id_value, project_id),
+                )
+                conn.commit()
+                flash("Le planning du projet a été mis à jour.", "success")
+                return redirect(url_for('projects', p=project_id))
+
+            # Modification generale de projets (dispo pour l'admin uniquement)
+            if not is_admin:
+                flash("Accès refusé", "danger")
+                return redirect(url_for('projects', p=project_id))
+
             if not titre:
                 flash("Merci d'indiquer un intitulé pour le projet.", "danger")
                 return redirect(url_for('projects', p=project_id))
@@ -382,38 +511,70 @@ def projects():
             if status not in ["draft", "waiting", "nego", "won"]:
                 status = "draft"
 
+            update_fields = [
+                "objets = ?",
+                "date_fin = ?",
+                "tags_intervenants = ?",
+                "status = ?",
+                "description = ?",
+            ]
+            update_values = [titre, date_fin, tags_value, status, description]
+
+            update_values.append(project_id)
             cursor.execute(
-                """--sql
+                f"""--sql
                 UPDATE commandes
-                SET objets = ?, date_fin = ?, tags_intervenants = ?, status = ?, description = ?
+                SET {", ".join(update_fields)}
                 WHERE id = ?
                 """,
-                (titre, date_fin, tags_value, status, description, project_id),
+                update_values,
             )
             conn.commit()
             flash("Les informations du projet ont été mises à jour.", "success")
             return redirect(url_for('projects', p=project_id))
-        
 
-        # On récupère les infos du projet, du client ET du jalon lié
+        # Affichage de la fiche projet
         query_detail = """--sql
             SELECT
                 c.id, c.objets, c.date_debut, c.date_fin, c.status, c.tags_intervenants, c.description,
-                cl.nom_complet, cl.email, cl.secteur,
-                j.nom, j.taches, j.date_limite
+                c.cdp_email, c.intervenants, c.jalons_id,
+                cl.nom_complet, cl.email, cl.secteur
             FROM commandes c
             LEFT JOIN client cl ON c.id_client = cl.id
-            LEFT JOIN jalon j ON c.jalons_id = j.id
             WHERE c.id = ?
         """
         cursor.execute(query_detail, (project_id,))
         row = cursor.fetchone()
-        conn.close()
 
         if row:
-            taches_list = row[11].split(',') if row[11] else []
-
             tags_list = row[5].split(',') if row[5] else []
+            intervenants_list = parse_list_field(row[8])
+            jalon_ids = parse_id_list(row[9])
+
+            jalon_rows = []
+            if jalon_ids:
+                placeholders = ",".join(["?"] * len(jalon_ids))
+                cursor.execute(
+                    f"SELECT id, nom, taches, date_limite FROM jalon WHERE id IN ({placeholders})",
+                    jalon_ids,
+                )
+                jalon_rows = cursor.fetchall()
+                order_map = {jid: idx for idx, jid in enumerate(jalon_ids)}
+                jalon_rows.sort(key=lambda r: order_map.get(r[0], 0))
+
+            jalons_list = []
+            for jalon_row in jalon_rows:
+                taches_list = jalon_row[2].split(',') if jalon_row[2] else []
+                jalons_list.append({
+                    "nom": jalon_row[1],
+                    "date": jalon_row[3],
+                    "taches": taches_list,
+                })
+
+            jalons_raw = "".join(
+                f"{j['date']}: {j['nom']}" if j.get("date") else j["nom"]
+                for j in jalons_list
+            )
 
             status_map = {
                 "draft": "Brouillon",
@@ -433,208 +594,249 @@ def projects():
                 'status_key': status_key,
                 'tags': tags_list,
                 'description': row[6] or "",
+                'cdp_email': row[7] or "",
+                'intervenants': intervenants_list,
+                'jalons': jalons_list,
+                'jalons_raw': jalons_raw,
                 'client': {
-                    'nom': row[7],
-                    'contact': row[8],
-                    'secteur': row[9],
-                    'email': row[8]
-                },
-                'jalon': {
                     'nom': row[10],
-                    'taches': taches_list,
-                    'date_limite': row[12]
+                    'contact': row[11],
+                    'secteur': row[12],
+                    'email': row[11],
                 }
             }
+            is_cdp = (user_email == project_data['cdp_email'])
+            conn.close()
             return render_template(
                 'project_frame.html',
                 active_page='projects',
                 p=project_data,
                 status_map=status_map,
+                is_admin=is_admin,
+                is_cdp=is_cdp,
             )
-        else:
-            return redirect(url_for('projects'))
-    else:
-        cursor.execute("SELECT id, autorisations, nom, email FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
-        user_data = cursor.fetchone()
 
-        # 1 = Intervenant
-        # 2 = Client
-        # 3 = Admin
-        user_id = user_data[0]
-        raw_role = user_data[1]
-        try:
-            user_role = int(raw_role)
-        except (TypeError, ValueError):
-            # compatibilité avec d'anciens comptes où autorisations pouvait être textuel
-            user_role = 2 if str(raw_role).lower() == "client" else 0
-        user_name = user_data[2]
-        user_email = user_data[3]
+        conn.close()
+        return redirect(url_for('projects'))
 
-        is_client = (user_role > 1)
+    # 6) Liste des projets (pas de p=...)
+    if is_admin:
+        client_id = None
+        client_nom = "Admin"
 
-        if is_client:
-            cursor.execute("SELECT id, nom_complet FROM client WHERE email = ?", (user_email,))
-            client_row = cursor.fetchone()
+        # 6a) Creation d'un projet par admin
+        if request.method == "POST":
+            form_data = request.form
+            titre = (form_data.get("titre") or "").strip()
+            description = (form_data.get("description") or "").strip()
+            date_fin = (form_data.get("date_fin") or "").strip() or None
+            status = (form_data.get("status") or "draft").strip().lower()
+            tags_input = form_data.get("tags") or ""
+            tags_list = [t.strip() for t in tags_input.split(',') if t.strip()]
+            tags_value = ",".join(tags_list)
+            cdp_email = (form_data.get("cdp_email") or "").strip()
+            intervenants_input = (form_data.get("intervenants") or "").strip()
+            intervenants_list = parse_list_field(intervenants_input)
+            jalons_raw = (form_data.get("jalons") or "").strip()
 
-            if client_row:
-                client_id = client_row[0]
-                client_nom = client_row[1]
-            else:
-                cursor.execute(
-                    "INSERT INTO client (nom_complet, email, secteur) VALUES (?, ?, ?)",
-                    (user_name or user_email, user_email, "Non renseigné"),
-                )
-                conn.commit()
-                client_id = cursor.lastrowid
-                client_nom = user_name or user_email
-
-            if request.method == "POST":
-                form_data = request.form
-                titre = (form_data.get("titre") or "").strip()
-                description = (form_data.get("description") or "").strip()
-                date_fin = (form_data.get("date_fin") or "").strip() or None
-                status = (form_data.get("status") or "draft").strip().lower()
-                tags_input = form_data.get("tags") or ""
-                tags_list = [t.strip() for t in tags_input.split(',') if t.strip()]
-                tags_value = ",".join(tags_list)
-
-                if status not in ["draft", "waiting", "nego", "won"]:
-                    status = "draft"
-
-                if not titre:
-                    flash("Merci d'indiquer un intitulé pour le projet.", "danger")
-                    conn.close()
-                    return redirect(url_for('projects'))
-
-                cursor.execute(
-                    """--sql
-                    INSERT INTO commandes (id_intervenants, id_client, date_debut, date_fin, objets, tags_intervenants, jalons_id, status, description)
-                    VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?)
-                    """,
-                    (None, client_id, date.today().isoformat(), date_fin, titre, tags_value, status, description),
-                )
-                conn.commit()
-                flash("Votre demande de projet a été enregistrée.", "success")
+            client_email_input = (form_data.get("client_email") or "").strip()
+            if not client_email_input:
+                flash("Merci d'indiquer l'email du client.", "danger")
                 conn.close()
                 return redirect(url_for('projects'))
 
+            if not cdp_email:
+                flash("Merci d'indiquer l'email du chef de projet.", "danger")
+                conn.close()
+                return redirect(url_for('projects'))
+
+            cursor.execute("SELECT id FROM utilisateurs WHERE email = ?", (cdp_email,))
+            intervenant_row = cursor.fetchone()
+            if not intervenant_row:
+                flash("Chef de projet introuvable. Vérifiez l'email.", "danger")
+                conn.close()
+                return redirect(url_for('projects'))
+            id_intervenant_value = intervenant_row[0]
+
+            cursor.execute("SELECT id FROM client WHERE email = ?", (client_email_input,))
+            client_row = cursor.fetchone()
+            if not client_row:
+                flash("Client introuvable. Vérifiez l'email saisi.", "danger")
+                conn.close()
+                return redirect(url_for('projects'))
+            client_id = client_row[0]
+
+            if status not in ["draft", "waiting", "nego", "won"]:
+                status = "draft"
+
+            if not titre:
+                flash("Merci d'indiquer un intitulé pour le projet.", "danger")
+                conn.close()
+                return redirect(url_for('projects'))
+
+            if cdp_email not in intervenants_list:
+                intervenants_list.insert(0, cdp_email)
+            intervenants_value = ",".join(intervenants_list) if intervenants_list else ""
+            jalon_ids = create_jalons_from_text(cursor, jalons_raw)
+            jalons_id_value = ",".join(str(jid) for jid in jalon_ids) if jalon_ids else None
+
             cursor.execute(
                 """--sql
-                SELECT id, objets, status, tags_intervenants, date_fin, description
-                FROM commandes
-                WHERE id_client = ?
-                ORDER BY id DESC
+                INSERT INTO commandes (
+                    id_intervenants,
+                    id_client,
+                    date_debut,
+                    date_fin,
+                    objets,
+                    tags_intervenants,
+                    jalons_id,
+                    status,
+                    description,
+                    cdp_email,
+                    intervenants
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (client_id,),
+                (
+                    id_intervenant_value,
+                    client_id,
+                    date.today().isoformat(),
+                    date_fin,
+                    titre,
+                    tags_value,
+                    jalons_id_value,
+                    status,
+                    description,
+                    cdp_email,
+                    intervenants_value,
+                ),
             )
-            raw_projects = cursor.fetchall()
+            conn.commit()
+            flash("Votre demande de projet a été enregistrée.", "success")
             conn.close()
+            return redirect(url_for('projects'))
 
-            status_map = {
-                "draft": {"label": "Brouillon", "color": "gray"},
-                "waiting": {"label": "En attente", "color": "blue"},
-                "nego": {"label": "Négociation", "color": "orange"},
-                "won": {"label": "Validé", "color": "green"},
-            }
-
-            status_board = {key: [] for key in status_map.keys()}
-            tag_counter = {}
-
-            for row in raw_projects:
-                tags_list = [t for t in (row[3] or "").split(',') if t]
-                for tag in tags_list:
-                    tag_counter[tag] = tag_counter.get(tag, 0) + 1
-
-                status_key = (row[2] or "draft").lower()
-                status_key = status_key if status_key in status_board else "draft"
-
-                status_board[status_key].append({
-                    'id': row[0],
-                    'titre': row[1],
-                    'status': status_key,
-                    'tags': tags_list,
-                    'date_fin': row[4],
-                    'description': row[5] or "",
-                })
-
-            return render_template(
-                'projects_client.html',
-                active_page='projects',
-                status_board=status_board,
-                status_map=status_map,
-                tag_counter=tag_counter,
-                client_nom=client_nom,
-            )
-
-        query = """--sql
-            SELECT
-                c.id,
-                c.objets,
-                c.date_debut,
-                c.date_fin,
-                c.tags_intervenants,
-                cl.nom_complet       -- CORRECTION 1 : le champ est 'nom_complet' dans la table client
-            FROM commandes c
-            JOIN client cl ON c.id_client = cl.id  -- CORRECTION 2 : on lie la FK 'id_client' à l'ID du client
-            WHERE c.id_intervenants = ?
-            ORDER BY c.date_fin ASC
-        """
-
-        cursor.execute(query, (user_id,))
-        projets_db = cursor.fetchall()
+        # 6b) Liste des demandes (admin)
+        cursor.execute(
+            """--sql
+            SELECT id, objets, status, tags_intervenants, date_fin, description
+            FROM commandes
+            ORDER BY id DESC
+            """
+        )
+        raw_projects = cursor.fetchall()
         conn.close()
 
-        projects_list = []
+        status_map = {
+            "draft": {"label": "Brouillon", "color": "gray"},
+            "waiting": {"label": "En attente", "color": "blue"},
+            "nego": {"label": "Négociation", "color": "orange"},
+            "won": {"label": "Validé", "color": "green"},
+        }
 
-        # p = (id, objets, date_debut, date_fin, tags, nom_client)
-        for p in projets_db:
+        status_board = {key: [] for key in status_map.keys()}
+        tag_counter = {}
 
-            fmt = '%Y-%m-%d'
-            try:
-                d_debut = datetime.strptime(p[2], fmt).date() if p[2] else date.today()
-                d_fin   = datetime.strptime(p[3], fmt).date() if p[3] else None
+        for row in raw_projects:
+            tags_list = [t for t in (row[3] or "").split(',') if t]
+            for tag in tags_list:
+                tag_counter[tag] = tag_counter.get(tag, 0) + 1
 
-                aujourdhui = date.today()
+            status_key = (row[2] or "draft").lower()
+            status_key = status_key if status_key in status_board else "draft"
 
+            status_board[status_key].append({
+                'id': row[0],
+                'titre': row[1],
+                'status': status_key,
+                'tags': tags_list,
+                'date_fin': row[4],
+                'description': row[5] or "",
+            })
 
-                if d_fin:
-                    total_days = (d_fin - d_debut).days
-                    elapsed_days = (aujourdhui - d_debut).days
+        return render_template(
+            'projects_client.html',
+            active_page='projects',
+            status_board=status_board,
+            status_map=status_map,
+            tag_counter=tag_counter,
+            client_nom=client_nom,
+        )
 
-                    if total_days > 0:
-                        percent = int((elapsed_days / total_days) * 100)
-                    else:
-                        percent = 100
+    # 7) Liste pour intervenant (non admin)
+    query = """--sql
+        SELECT
+            c.id,
+            c.objets,
+            c.date_debut,
+            c.date_fin,
+            c.tags_intervenants,
+            cl.nom_complet
+        FROM commandes c
+        JOIN client cl ON c.id_client = cl.id
+        WHERE c.id_intervenants = ?
+           OR (c.intervenants IS NOT NULL AND (',' || c.intervenants || ',') LIKE ?)
+        ORDER BY c.date_fin ASC
+    """
 
-                    percent = max(0, min(100, percent))
-                    days_left = (d_fin - aujourdhui).days
+    cursor.execute(query, (user_id, f"%,{user_email},%"))
+    projets_db = cursor.fetchall()
+    conn.close()
+
+    projects_list = []
+
+    for p in projets_db:
+        fmt = '%Y-%m-%d'
+        try:
+            d_debut = datetime.strptime(p[2], fmt).date() if p[2] else date.today()
+            d_fin = datetime.strptime(p[3], fmt).date() if p[3] else None
+
+            aujourdhui = date.today()
+
+            if d_fin:
+                total_days = (d_fin - d_debut).days
+                elapsed_days = (aujourdhui - d_debut).days
+
+                if total_days > 0:
+                    percent = int((elapsed_days / total_days) * 100)
                 else:
-                    percent = 0
-                    days_left = 999
+                    percent = 100
 
-            except ValueError:
-                # Si les dates sont mal formatées dans la DB
+                percent = max(0, min(100, percent))
+                days_left = (d_fin - aujourdhui).days
+            else:
                 percent = 0
-                days_left = 0
-                d_fin = "Inconnue"
+                days_left = 999
 
-            tags_list = p[4].split(',') if p[4] else []
+        except ValueError:
+            percent = 0
+            days_left = 0
+            d_fin = "Inconnue"
 
-            project_data = {
-                'id':        p[0],
-                'titre':     p[1],
-                'client':    p[5],
-                'tags':      tags_list,
-                'percent':   percent,
-                'days_left': days_left,
-                'date_fin':  d_fin,
-                'initiale':  p[1][0].upper() if p[1] else "?",
-                'color_class': 'green' if percent == 100 else ('blue' if percent > 50 else 'yellow')
-            }
+        tags_list = p[4].split(',') if p[4] else []
 
-            projects_list.append(project_data)
+        project_data = {
+            'id': p[0],
+            'titre': p[1],
+            'client': p[5],
+            'tags': tags_list,
+            'percent': percent,
+            'days_left': days_left,
+            'date_fin': d_fin,
+            'initiale': p[1][0].upper() if p[1] else "?",
+            'color_class': 'green' if percent == 100 else ('blue' if percent > 50 else 'yellow'),
+        }
 
-        return render_template('projects.html', active_page='projects', projects=projects_list, get_avatar=get_avatar, is_client=is_client)
+        projects_list.append(project_data)
+
+    return render_template(
+        'projects.html',
+        active_page='projects',
+        projects=projects_list,
+        get_avatar=get_avatar,
+        is_client=False,
+    )
+
 
 @app.route('/propositions')
 def proposals():

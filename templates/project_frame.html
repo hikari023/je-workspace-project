@@ -27,24 +27,22 @@
         <div class="main-column">
             
             <div class="detail-card">
-                <h3>Jalon Actuel : {{ p.jalon.nom or "Aucun jalon défini" }}</h3>
-                <p class="subtitle">Date limite : {{ p.jalon.date_limite }}</p>
-                
-                <div class="task-list">
-                    {% if p.jalon.taches %}
-                        {% for tache in p.jalon.taches %}
+                <h3>Jalons</h3>
+
+                {% if p.jalons %}
+                    <div class="task-list">
+                        {% for jalon in p.jalons %}
                         <div class="task-item">
-                            <label class="custom-checkbox">
-                                <input type="checkbox">
-                                <span class="checkmark"></span>
-                            </label>
-                            <span class="task-text">{{ tache }}</span>
+                            <span class="task-text">{{ jalon.nom }}</span>
+                            {% if jalon.date %}
+                                <span class="muted">({{ jalon.date }})</span>
+                            {% endif %}
                         </div>
                         {% endfor %}
-                    {% else %}
-                        <p class="empty-msg">Aucune tâche assignée à ce jalon.</p>
-                    {% endif %}
-                </div>
+                    </div>
+                {% else %}
+                    <p class="empty-msg">Aucun jalon défini.</p>
+                {% endif %}
             </div>
 
             <div class="detail-card">
@@ -58,6 +56,49 @@
                 </div>
             </div>
 
+            {% if is_admin or is_cdp %}
+            <div class="detail-card planning-card" id="planning-form">
+                <div class="planning-header">
+                    <div>
+                        <h3>Gestion du projet</h3>
+                        <p class="muted">Ajoutez des intervenants et planifiez les jalons.</p>
+                    </div>
+                </div>
+                <form method="POST" class="request-form">
+                    <input type="hidden" name="action" value="planning">
+                    <label class="form-field">
+                        <span>Intervenants (emails)</span>
+                        <textarea name="intervenants" rows="2" placeholder="inter1@example.com, inter2@example.com">{{ p.intervenants | join(', ') }}</textarea>
+                        <small class="muted">Séparez les emails par des virgules ou des retours à la ligne.</small>
+                    </label>
+                    <label class="form-field">
+                        <span>Jalons (1 par ligne)</span>
+                        <textarea name="jalons" rows="3" placeholder="2024-10-01: Kickoff&#10;2024-11-15: Livraison v1">{{ p.jalons_raw }}</textarea>
+                        <small class="muted">Format conseillé : date: nom du jalon.</small>
+                    </label>
+                    <div class="actions-row">
+                        <button type="submit" class="btn-primary">Mettre à jour</button>
+                        <span class="muted">Le planning sera visible par l'équipe.</span>
+                    </div>
+                </form>
+
+                {% if p.jalons %}
+                <div class="timeline">
+                    {% for jalon in p.jalons %}
+                    <div class="timeline-item">
+                        <div class="timeline-dot"></div>
+                        <div class="timeline-content">
+                            <div class="timeline-title">{{ jalon.nom }}</div>
+                            {% if jalon.date %}
+                                <div class="timeline-date">{{ jalon.date }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
         </div>
 
         <div class="side-column">
@@ -89,15 +130,27 @@
 
             <div class="detail-card">
                 <h3>Équipe</h3>
-                <!-- Pour l'instant mauvaises gestion de l'intervenant (en gros seulement un intervenant par projet donc pas d'équipe problème  étudier-->
-                <div class="avatar-stack" style="margin-top: 10px;">
-                    <div class="avatar-tiny" style="background: #ffc107; color:#333;">You</div>
+                {% if is_admin %}
+                <div class="info-list">
+                    <div class="info-item">
+                        <span>Chef de projet:</span> {{ p.cdp_email or "Non défini" }}
+                    </div>
+                </div>
+                {% endif %}
+                <div class="tags-container" style="margin-top: 10px;">
+                    {% for email in p.intervenants %}
+                        <span class="tag">{{ email }}</span>
+                    {% else %}
+                        <span class="tag muted-tag">Aucun intervenant</span>
+                    {% endfor %}
                 </div>
             </div>
 
+            {% if is_admin %}
             <div class="detail-card" id="edit-form">
                 <h3>Modifier la demande</h3>
                 <form method="POST" class="request-form">
+                    <input type="hidden" name="action" value="edit_project">
                     <label class="form-field">
                         <span>Titre du projet *</span>
                         <input type="text" name="titre" value="{{ p.titre }}" required>
@@ -127,6 +180,7 @@
                     </div>
                 </form>
             </div>
+            {% endif %}
 
         </div>
 
