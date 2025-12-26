@@ -65,6 +65,7 @@
             {% endif %}
         </div>
 
+<<<<<<< HEAD
     <div class="settings-grid" style="grid-template-columns: 1fr; margin-top: 20px;">
     
     <div class="settings-card">
@@ -118,6 +119,58 @@
         </div>
     </div>
     </div>
+=======
+        <div class="settings-card" style="margin-top: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #eee; padding-bottom: 10px;">
+                <h2 style="margin: 0; font-size: 1.17em; border: none;">Documents</h2>
+                {% if is_me %}
+                <button onclick="document.getElementById('upload-doc').click()" class="btn-primary" style="font-size: 0.85rem; padding: 6px 12px;">
+                    + Ajouter un document
+                </button>
+                <form id="form-upload-doc" action="{{ url_for('upload_document') }}" method="POST" enctype="multipart/form-data" style="display: none;">
+                    <input type="file" id="upload-doc" name="file" onchange="document.getElementById('form-upload-doc').submit();">
+                </form>
+                {% endif %}
+            </div>
+
+            <div class="documents-list">
+                {% if documents and documents|length > 0 %}
+                    <table class="gsite-table" style="width: 100%; border-collapse: collapse;">
+                        <thead>
+                            <tr style="text-align: left; color: #6b7280; font-size: 0.9rem;">
+                                <th style="padding-bottom: 10px;">Nom du fichier</th>
+                                <th style="padding-bottom: 10px;">Date</th>
+                                <th style="padding-bottom: 10px; text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for doc in documents %}
+                            <tr style="border-top: 1px solid #f3f4f6;">
+                                <td style="padding: 12px 0; display: flex; align-items: center; gap: 10px;">
+                                    <span style="font-size: 1.2rem;">📄</span>
+                                    <span style="font-weight: 500; color: #374151;">{{ doc['nom'] }}</span>
+                                </td>
+                                <td style="padding: 12px 0; color: #6b7280; font-size: 0.9rem;">
+                                    {{ doc['date'] }}
+                                </td>
+                                <td style="padding: 12px 0; text-align: right;">
+                                    <a href="{{ url_for('download_document', doc_id=doc['id']) }}" class="btn-secondary" style="padding: 4px 8px; text-decoration: none;">⬇️</a>
+                                    {% if is_me %}
+                                    <a href="{{ url_for('delete_document', doc_id=doc['id']) }}" class="btn-danger" style="padding: 4px 8px; text-decoration: none; margin-left: 5px;" onclick="return confirm('Supprimer ce fichier ?')">🗑️</a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <div style="text-align: center; padding: 30px; color: #9ca3af; background: #f9fafb; border-radius: 8px;">
+                        <p style="margin: 0;">Aucun document disponible pour le moment.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+>>>>>>> d0c6f1317b1fbb266ad93b8103e573bcc046c46c
 
         <div class="account-dashboard-grid">
             
@@ -154,8 +207,7 @@
             </div>
             {% endif %}
 
-        </div>
+        </div> 
+
         
-    </div>
-</div>
-{% endblock %}
+        </div> </div> {% endblock %}

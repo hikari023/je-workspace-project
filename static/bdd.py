@@ -16,3 +16,13 @@ def get_db():
         db = g._database = sqlite3.connect(DATABASE)
     return db
 
+    """
+    CREATE TABLE IF NOT EXISTS documents (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    nom TEXT NOT NULL,
+    chemin TEXT NOT NULL,
+    date_upload TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY(user_id) REFERENCES utilisateurs(id)
+);
+    """
