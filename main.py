@@ -12,6 +12,7 @@ import io
 UPLOAD_FOLDER = 'static/img'
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif'}
 MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 Mo
+UPLOAD_FOLDER = 'static/uploads/documents'
 
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
@@ -99,6 +100,9 @@ DATABASE = 'static/dk_bdd.db'
 
 app = Flask(__name__)
 app.secret_key = "9f6f6bf0b2ff2c66ecfecce096f363dae01313d84891368c423687155451b778"
+import os
+from werkzeug.utils import secure_filename
+app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 
 # =============================
 # FONCTIONS UTILITAIRES
@@ -1395,6 +1399,7 @@ def compte():
         return redirect(url_for("login"))
     
     conn = sqlite3.connect(DATABASE)
+    conn.row_factory = sqlite3.Row 
     cursor = conn.cursor()
 
     cursor.execute("SELECT id, autorisations, email FROM utilisateurs WHERE email = ?", (session["email_utilisateur"],))
@@ -1414,6 +1419,7 @@ def compte():
             target_id = my_id
     else:
         target_id = my_id
+    
     can_view = (target_id == my_id)
 
     if not can_view:
@@ -1421,11 +1427,10 @@ def compte():
         res = cursor.fetchone()
         
         if res:
-            target_auth = res[0]
+            target_auth = res["autorisations"]
             
             if my_auth == 3:
                 can_view = True
-            
             elif my_auth == 2 and target_auth == 1:
                 can_view = True
             
@@ -1443,16 +1448,18 @@ def compte():
         target_email = my_email
     else:
         cursor.execute("SELECT email FROM utilisateurs WHERE id = ?", (target_id,))
-        target_email = cursor.fetchone()[0]
+        target_email = cursor.fetchone()["email"]
 
     user_tuple = get_user_data_full_tuple(target_email)
     target_role = user_tuple[5]
     
+
     unread_count = 0
     waiting_count = 0
     overdue_count = 0
     opp_count = 0
     projects_list = []
+    documents = [] 
     
     aujourdhui = date.today().isoformat()
     is_me = (target_id == my_id)
@@ -1460,19 +1467,26 @@ def compte():
     if is_me:
         cursor.execute("SELECT COUNT(*) FROM messages WHERE receiver_id = ? AND is_read = 0", (my_id,))
         unread_count = cursor.fetchone()[0]
+        
+        cursor.execute("SELECT * FROM documents WHERE user_id = ? ORDER BY date_upload DESC", (my_id,))
+        documents = cursor.fetchall()
 
         if my_auth == 2:
             cursor.execute("SELECT * FROM commandes WHERE id_client = (SELECT id FROM client WHERE email = ?)", (my_email,))
             projects_list = cursor.fetchall()
+            
             cursor.execute("SELECT COUNT(*) FROM commandes WHERE id_client = (SELECT id FROM client WHERE email = ?) AND status = 'waiting'", (my_email,))
             waiting_count = cursor.fetchone()[0]
+            
             cursor.execute("SELECT COUNT(*) FROM commandes WHERE id_client = (SELECT id FROM client WHERE email = ?) AND status = 'won' AND date_fin < ?", (my_email, aujourdhui))
             overdue_count = cursor.fetchone()[0]
         else:
             cursor.execute("SELECT * FROM commandes WHERE id_intervenants = ?", (my_id,))
             projects_list = cursor.fetchall()
+            
             cursor.execute("SELECT COUNT(*) FROM commandes WHERE id_intervenants IS NULL AND status = 'waiting'")
             opp_count = cursor.fetchone()[0]
+            
             cursor.execute("SELECT COUNT(*) FROM commandes WHERE id_intervenants = ? AND status = 'won' AND date_fin < ?", (my_id, aujourdhui))
             overdue_count = cursor.fetchone()[0]
 
@@ -1492,9 +1506,9 @@ def compte():
         opportunities=opp_count,
         overdue_invoices=overdue_count,
         active_page="compte",
-        is_me=is_me  # IMPORTANT : On envoie ce flag au template
+        documents=documents,
+        is_me=is_me
     )
-
 
 @app.route('/intervenants')
 def intervenants():
@@ -1675,6 +1689,132 @@ def delete_account():
     except Exception as e:
         print(f"Erreur lors de la suppression : {e}")
         return redirect(url_for("settings"))
+
+import os
+
+@app.route("/upload_document", methods=["POST"])
+def upload_document():
+    if 'email_utilisateur' not in session: return redirect(url_for('login'))
+    
+    file = request.files.get('file')
+    
+    conn = sqlite3.connect(DATABASE)
+    cursor = conn.cursor()
+    cursor.execute("SELECT id FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
+    res = cursor.fetchone()
+    
+    if not res:
+        conn.close()
+        return redirect(url_for('login'))
+        
+    user_id = res[0]
+
+    if file and file.filename != '':
+
+        file.seek(0, os.SEEK_END)
+        file_length = file.tell()
+        file.seek(0)
+
+        if file_length > MAX_FILE_SIZE:
+            conn.close()
+            flash("Le fichier dépasse la limite de 5 Mo.", "danger")
+            print("Erreur : Fichier > 5Mo") 
+            return redirect(url_for('compte', id=user_id))
+        # -----------------------------------------
+
+        filename = secure_filename(file.filename)
+
+        if not os.path.exists(app.config['UPLOAD_FOLDER']):
+            os.makedirs(app.config['UPLOAD_FOLDER'])
+            
+        file.save(os.path.join(app.config['UPLOAD_FOLDER'], filename))
+    
+        cursor.execute("INSERT INTO documents (user_id, nom, chemin) VALUES (?, ?, ?)", 
+                       (user_id, filename, filename)) 
+        conn.commit()
+        
+    conn.close()     
+    return redirect(url_for('compte', id=user_id))
+
+@app.route("/delete_document/<int:doc_id>")
+def delete_document(doc_id):
+    if 'email_utilisateur' not in session:
+        return redirect(url_for('login'))
+
+    conn = sqlite3.connect(DATABASE)
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT id FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
+    user = cursor.fetchone()
+    
+    if not user:
+        conn.close()
+        return redirect(url_for('login'))
+    
+    current_user_id = user['id']
+
+    cursor.execute("SELECT * FROM documents WHERE id = ?", (doc_id,))
+    document = cursor.fetchone()
+
+    if document:
+
+        if document['user_id'] == current_user_id:
+            full_path = os.path.join(app.config['UPLOAD_FOLDER'], document['chemin'])
+            
+            if os.path.exists(full_path):
+                try:
+                    os.remove(full_path)
+                except Exception as e:
+                    print(f"Erreur lors de la suppression du fichier : {e}")
+            
+            cursor.execute("DELETE FROM documents WHERE id = ?", (doc_id,))
+            conn.commit()
+            flash("Document supprimé avec succès.", "success")
+        else:
+            flash("Vous n'avez pas le droit de supprimer ce document.", "danger")
+            
+    conn.close()
+    return redirect(request.referrer)
+
+@app.route("/download_document/<int:doc_id>")
+def download_document(doc_id):
+
+    if 'email_utilisateur' not in session:
+        return redirect(url_for('login'))
+
+    conn = sqlite3.connect(DATABASE)
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT * FROM documents WHERE id = ?", (doc_id,))
+    document = cursor.fetchone()
+
+    cursor.execute("SELECT id, autorisations FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
+    me = cursor.fetchone()
+
+    conn.close()
+
+    if document and me:
+        if document['user_id'] == me['id'] or me['autorisations'] == 3:
+            
+            full_path = os.path.join(app.config['UPLOAD_FOLDER'], document['chemin'])
+
+            if os.path.exists(full_path):
+                return send_file(
+                    full_path,
+                    as_attachment=True,
+                    download_name=document['nom']
+                )
+            else:
+
+                flash("Erreur : Le fichier n'existe plus sur le serveur.", "danger")
+                return redirect(request.referrer)
+        else:
+            flash("Accès refusé. Vous n'avez pas la permission.", "danger")
+            return redirect(url_for('compte'))
+    
+    return redirect(request.referrer)
 
 # =============================
 # LANCEMENT SERVEUR
