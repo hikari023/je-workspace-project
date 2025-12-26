@@ -116,12 +116,17 @@ def recherche_utilisateur(email, mot_de_passe):
 def get_user_data_full_tuple(email):
     conn = sqlite3.connect(DATABASE)
     cursor = conn.cursor()
-    cursor.execute("SELECT id, nom, email, password, tags, autorisations FROM utilisateurs WHERE email = ?", (email,))
-    user_data = cursor.fetchone() 
+    cursor.execute("""
+        SELECT id, nom, email, password, tags, autorisations, bio, disponibilite, langues, liens, avatar
+        FROM utilisateurs WHERE email = ?
+    """, (email,))
+    row = cursor.fetchone() 
     conn.close()
-    if user_data:
-        avatar_url = get_avatar(user_data[2])
-        return user_data + (avatar_url,)
+    if row:
+        user_list = list(row)
+        url_avatar = get_avatar(user_list[2])
+        user_list.insert(6, url_avatar)
+        return tuple(user_list)
     return None
 
 def ensure_project_tables(cursor):
@@ -1272,68 +1277,44 @@ def settings():
             nom = request.form.get('nom')
             email = request.form.get('email')
             tags_str = request.form.get('tags')
-            nouveau_mdp = request.form.get('new_password')
-            
-            langue = request.form.get('langue')
-            devise = request.form.get('devise')
+
+            bio = request.form.get('bio', '')
+            disponibilite = request.form.get('disponibilite', 'Disponible')
+            langues = request.form.get('langues', '')
+            liens = request.form.get('liens', '')
             tags_clean = ",".join([t.strip() for t in tags_str.split(',') if t.strip()]) if tags_str else ""
-            avatar_filename = None
-            
+
+            query = """UPDATE utilisateurs 
+                       SET nom = ?, email = ?, tags = ?, bio = ?, disponibilite = ?, langues = ?, liens = ?"""
+            params = [nom, email, tags_clean, bio, disponibilite, langues, liens]
+
             if 'avatar' in request.files:
                 file = request.files['avatar']
                 if file and file.filename != '':
+                    ext = file.filename.rsplit('.', 1)[1].lower()
+                    import time
+                    filename = f"user_{int(time.time())}.{ext}"
+                    if not os.path.exists(UPLOAD_FOLDER):
+                        os.makedirs(UPLOAD_FOLDER)
+                    file.save(os.path.join(UPLOAD_FOLDER, filename))
+                    
+                    query += ", avatar = ?"
+                    params.append(filename)
 
-                    # Vérification taille
-                    file.seek(0, os.SEEK_END)
-                    file_length = file.tell()
-                    file.seek(0)
-
-                    if file_length > MAX_FILE_SIZE:
-                        flash("Erreur : L'image dépasse 5 Mo.", "danger")
-                    elif allowed_file(file.filename):
-                        ext = file.filename.rsplit('.', 1)[1].lower()
-                        cursor.execute("SELECT id FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
-                        uid = cursor.fetchone()[0]
-                        
-                        import time
-                        filename = f"user_{uid}_{int(time.time())}.{ext}"
-                        
-                        if not os.path.exists(UPLOAD_FOLDER):
-                            os.makedirs(UPLOAD_FOLDER)
-                        
-                        file.save(os.path.join(UPLOAD_FOLDER, filename))
-                        avatar_filename = filename
-                    else:
-                        flash("Format d'image non supporté.", "danger")
-
-            query = "UPDATE utilisateurs SET nom = ?, email = ?, tags = ?"
-            params = [nom, email, tags_clean]
-
-            if nouveau_mdp:
-                query += ", password = ?"
-                params.append(nouveau_mdp)
-            
-            if avatar_filename:
-                query += ", avatar = ?"
-                params.append(avatar_filename)
-            
             query += " WHERE email = ?"
             params.append(session['email_utilisateur'])
-
+            
             cursor.execute(query, tuple(params))
             conn.commit()
 
-            session['langue'] = langue
-            session['devise'] = devise
-            session['email_utilisateur'] = email 
+            session['email_utilisateur'] = email
             session['nom_utilisateur'] = nom
-
-            flash("Paramètres mis à jour avec succès !", "success")
-        
-        except sqlite3.IntegrityError:
-            flash("Erreur : Cet email est déjà utilisé.", "danger")
+            
+            flash("Profil mis à jour !", "success")
+            return redirect(url_for('compte'))
         except Exception as e:
-            flash(f"Une erreur est survenue : {e}", "danger")
+            print(f"Erreur settings: {e}")
+            flash(f"Erreur : {e}", "danger")
         finally:
             conn.close()
             
@@ -1427,6 +1408,7 @@ def compte():
     
     aujourdhui = date.today().isoformat()
     is_me = (target_id == my_id)
+
 
     if is_me:
         cursor.execute("SELECT COUNT(*) FROM messages WHERE receiver_id = ? AND is_read = 0", (my_id,))

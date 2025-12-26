@@ -323,6 +323,23 @@ h1 span { color: #22c55e; font-weight: bold; }
 .border-danger { border-top: 4px solid #ef4444 !important; }
 @keyframes pulse-green {0% { opacity: 1; }50% { opacity: 0.7; }100% { opacity: 1; }}
 .stat-content p strong { transition: all 0.3s; }
+:root {--intervenant-color: #22c55e;
+       --cdp-color: #3b82f6;
+       --admin-color: #ef4444;
+}
+.role-badge {padding: 4px 12px;border-radius: 20px;font-size: 0.85rem;font-weight: 600;color: white;display: flex;align-items: center;gap: 6px;}
+.role-intervenant { background-color: var(--intervenant-color); }
+.role-cdp { background-color: var(--cdp-color); }
+.role-admin { background-color: var(--admin-color); }
+.detail-row {display: flex;justify-content: space-between;align-items: center;padding: 12px 0;border-bottom: 1px border #f3f4f6;}
+.detail-row:last-child { border-bottom: none; }
+.detail-label {font-weight: 600;color: #374151;display: flex;align-items: center;gap: 8px;}
+.status-pill {padding: 4px 12px;border-radius: 20px;font-size: 0.85rem;font-weight: 500;}
+.status-dispo { background: #dcfce7; color: #166534; }
+.status-occupe { background: #fee2e2; color: #991b1b; }
+.social-links { display: flex; gap: 10px; flex-wrap: wrap; }
+.mini-link-box {background: #f3f4f6;padding: 4px 10px;border-radius: 6px;text-decoration: none;color: #3b82f6;font-size: 0.85rem;transition: background 0.2s;}
+.mini-link-box:hover { background: #e5e7eb; }
 
 /* --- SETTINGS --- */
 .settings-container { padding-bottom: 50px; max-width: 900px; margin: 0 auto; }
