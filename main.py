@@ -1648,6 +1648,34 @@ def intervenants():
                             my_auth=my_auth,
                             projects=suggested_projects,
                             client_data=client_view_data)
+
+@app.route("/delete_account", methods=["POST"]) 
+def delete_account():
+    if "email_utilisateur" not in session:
+        return redirect(url_for("login"))
+    
+    mot_verification = request.form.get("verification")
+    
+    if mot_verification != "Je souhaite supprimer mon compte":
+        flash("La phrase de confirmation était incorrecte.", "error")
+        return redirect(url_for("settings"))
+
+    # 3. Suppression
+    email = session["email_utilisateur"]
+    try:
+        conn = sqlite3.connect(DATABASE)
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM utilisateurs WHERE email = ?", (email,))
+        conn.commit()
+        conn.close()
+
+        session.clear()
+        return redirect(url_for("index"))
+
+    except Exception as e:
+        print(f"Erreur lors de la suppression : {e}")
+        return redirect(url_for("settings"))
+
 # =============================
 # LANCEMENT SERVEUR
 # =============================
