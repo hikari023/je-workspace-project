@@ -1,4 +1,5 @@
 from flask import Flask, request, render_template, redirect, url_for, session, flash, jsonify, abort, send_file
+from collections import Counter
 import csv
 import os
 import sqlite3
@@ -1815,6 +1816,114 @@ def download_document(doc_id):
             return redirect(url_for('compte'))
     
     return redirect(request.referrer)
+
+@app.route('/stats')
+def stats():
+    # ... (Début identique : sécurité et connexion BDD) ...
+    if 'email_utilisateur' not in session: return redirect(url_for('login'))
+    if session.get('autorisations') != 3: return redirect(url_for('dashboard'))
+
+    conn = sqlite3.connect(DATABASE)
+    cursor = conn.cursor()
+
+    # 1. UTILISATEURS
+    cursor.execute("SELECT autorisations, COUNT(*) FROM utilisateurs GROUP BY autorisations")
+    users_raw = cursor.fetchall()
+    users_stats = {1: 0, 2: 0, 3: 0} 
+    total_users = 0
+    for role, count in users_raw:
+        if role in users_stats: users_stats[role] = count
+        total_users += count
+    
+    # LISTE PROPRE POUR CHART.JS (Intervenant, Client, Admin)
+    # On force l'ordre pour que les couleurs correspondent
+    users_chart_data = [users_stats[1], users_stats[2], users_stats[3]]
+
+    cursor.execute("SELECT COUNT(*) FROM utilisateurs WHERE valide = 0")
+    pending_users = cursor.fetchone()[0]
+
+    # 2. PROJETS
+    cursor.execute("SELECT status, COUNT(*) FROM commandes GROUP BY status")
+    projects_raw = cursor.fetchall()
+    projects_stats = {'draft': 0, 'waiting': 0, 'nego': 0, 'won': 0, 'finished': 0}
+    total_projects = 0
+    for status, count in projects_raw:
+        s_key = (status or 'draft').lower()
+        if s_key in projects_stats: projects_stats[s_key] += count
+        total_projects += count
+
+    # LISTE PROPRE POUR CHART.JS
+    # Ordre : Brouillon, En attente, Nego, Validé, Terminé
+    projects_chart_data = [
+        projects_stats['draft'], 
+        projects_stats['waiting'], 
+        projects_stats['nego'], 
+        projects_stats['won'], 
+        projects_stats['finished']
+    ]
+
+    # 3. SKILLS (Offre vs Demande)
+    from collections import Counter # S'assurer que c'est importé
+    
+    # Offre
+    cursor.execute("SELECT tags FROM utilisateurs WHERE autorisations = 1")
+    tags_supply = []
+    for row in cursor.fetchall():
+        if row[0]: tags_supply.extend([t.strip().lower() for t in row[0].split(',') if t.strip()])
+    supply_counter = Counter(tags_supply)
+
+    # Demande
+    cursor.execute("SELECT tags_intervenants FROM commandes")
+    tags_demand = []
+    for row in cursor.fetchall():
+        if row[0]: tags_demand.extend([t.strip().lower() for t in row[0].split(',') if t.strip()])
+    demand_counter = Counter(tags_demand)
+
+    # Fusion des clés pour le graphique
+    top_10_supply = dict(supply_counter.most_common(10))
+    top_10_demand = dict(demand_counter.most_common(10))
+    
+    # On prend tous les tags présents dans le top 10 offre OU demande
+    all_skills_keys = list(set(list(top_10_supply.keys()) + list(top_10_demand.keys())))
+    all_skills_keys.sort() # On trie par ordre alphabétique
+
+    # On prépare les valeurs correspondantes
+    skills_supply_data = [supply_counter[k] for k in all_skills_keys]
+    skills_demand_data = [demand_counter[k] for k in all_skills_keys]
+
+    # 4. AUTRES KPI
+    cursor.execute("SELECT COUNT(*) FROM messages")
+    total_messages = cursor.fetchone()[0]
+
+    cursor.execute("SELECT COUNT(*) FROM documents")
+    total_documents = cursor.fetchone()[0]
+
+    # 5. INTERACTIONS
+    try:
+        cursor.execute("SELECT action, COUNT(*) FROM interactions GROUP BY action")
+        interactions_raw = cursor.fetchall()
+        interactions_stats = {'like': 0, 'dislike': 0}
+        for action, count in interactions_raw:
+            interactions_stats[action] = count
+    except:
+        interactions_stats = {'like': 0, 'dislike': 0}
+    
+    conn.close()
+
+    return render_template('stats.html', 
+                           active_page='stats',
+                           total_users=total_users,
+                           pending_users=pending_users,
+                           total_projects=total_projects,
+                           total_messages=total_messages,
+                           total_documents=total_documents,
+                           interactions_stats=interactions_stats,
+                           users_chart_data=users_chart_data,
+                           projects_chart_data=projects_chart_data,
+                           skills_labels=all_skills_keys,
+                           skills_supply_data=skills_supply_data,
+                           skills_demand_data=skills_demand_data
+                           )
 
 # =============================
 # LANCEMENT SERVEUR

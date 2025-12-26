@@ -56,6 +56,11 @@
                     Gestion site
                 </a>
             {% endif %}
+            {% if session.get('autorisations') == 3 %}
+                <a href="{{ url_for('stats') }}" class="menu-item {% if active_page == 'stats' %}active{% endif %}">
+                    stats
+                </a>
+            {% endif %}
             {% if session.get('autorisations') == 2 %}
             <a href="{{ url_for('intervenants') }}" class="menu-item {% if active_page == 'intervenants' %}active{% endif %}">
                 Intervenants
