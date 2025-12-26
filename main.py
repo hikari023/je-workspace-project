@@ -571,7 +571,7 @@ def projects():
                     "taches": taches_list,
                 })
 
-            jalons_raw = "".join(
+            jalons_raw = "\n".join(
                 f"{j['date']}: {j['nom']}" if j.get("date") else j["nom"]
                 for j in jalons_list
             )
@@ -623,6 +623,8 @@ def projects():
     if is_admin:
         client_id = None
         client_nom = "Admin"
+        form_data = {}
+        form_error = False
 
         # 6a) Creation d'un projet par admin
         if request.method == "POST":
@@ -642,79 +644,80 @@ def projects():
             client_email_input = (form_data.get("client_email") or "").strip()
             if not client_email_input:
                 flash("Merci d'indiquer l'email du client.", "danger")
-                conn.close()
-                return redirect(url_for('projects'))
+                form_error = True
 
             if not cdp_email:
                 flash("Merci d'indiquer l'email du chef de projet.", "danger")
-                conn.close()
-                return redirect(url_for('projects'))
+                form_error = True
 
-            cursor.execute("SELECT id FROM utilisateurs WHERE email = ?", (cdp_email,))
-            intervenant_row = cursor.fetchone()
-            if not intervenant_row:
-                flash("Chef de projet introuvable. Vérifiez l'email.", "danger")
-                conn.close()
-                return redirect(url_for('projects'))
-            id_intervenant_value = intervenant_row[0]
+            id_intervenant_value = None
+            if cdp_email:
+                cursor.execute("SELECT id FROM utilisateurs WHERE email = ?", (cdp_email,))
+                intervenant_row = cursor.fetchone()
+                if not intervenant_row:
+                    flash("Chef de projet introuvable. Vérifiez l'email.", "danger")
+                    form_error = True
+                else:
+                    id_intervenant_value = intervenant_row[0]
 
-            cursor.execute("SELECT id FROM client WHERE email = ?", (client_email_input,))
-            client_row = cursor.fetchone()
-            if not client_row:
-                flash("Client introuvable. Vérifiez l'email saisi.", "danger")
-                conn.close()
-                return redirect(url_for('projects'))
-            client_id = client_row[0]
+            if client_email_input:
+                cursor.execute("SELECT id FROM client WHERE email = ?", (client_email_input,))
+                client_row = cursor.fetchone()
+                if not client_row:
+                    flash("Client introuvable. Vérifiez l'email saisi.", "danger")
+                    form_error = True
+                else:
+                    client_id = client_row[0]
 
             if status not in ["draft", "waiting", "nego", "won"]:
                 status = "draft"
 
             if not titre:
                 flash("Merci d'indiquer un intitulé pour le projet.", "danger")
+                form_error = True
+
+            if not form_error:
+                if cdp_email not in intervenants_list:
+                    intervenants_list.insert(0, cdp_email)
+                intervenants_value = ",".join(intervenants_list) if intervenants_list else ""
+                jalon_ids = create_jalons_from_text(cursor, jalons_raw)
+                jalons_id_value = ",".join(str(jid) for jid in jalon_ids) if jalon_ids else None
+
+                cursor.execute(
+                    """--sql
+                    INSERT INTO commandes (
+                        id_intervenants,
+                        id_client,
+                        date_debut,
+                        date_fin,
+                        objets,
+                        tags_intervenants,
+                        jalons_id,
+                        status,
+                        description,
+                        cdp_email,
+                        intervenants
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        id_intervenant_value,
+                        client_id,
+                        date.today().isoformat(),
+                        date_fin,
+                        titre,
+                        tags_value,
+                        jalons_id_value,
+                        status,
+                        description,
+                        cdp_email,
+                        intervenants_value,
+                    ),
+                )
+                conn.commit()
+                flash("Votre demande de projet a été enregistrée.", "success")
                 conn.close()
                 return redirect(url_for('projects'))
-
-            if cdp_email not in intervenants_list:
-                intervenants_list.insert(0, cdp_email)
-            intervenants_value = ",".join(intervenants_list) if intervenants_list else ""
-            jalon_ids = create_jalons_from_text(cursor, jalons_raw)
-            jalons_id_value = ",".join(str(jid) for jid in jalon_ids) if jalon_ids else None
-
-            cursor.execute(
-                """--sql
-                INSERT INTO commandes (
-                    id_intervenants,
-                    id_client,
-                    date_debut,
-                    date_fin,
-                    objets,
-                    tags_intervenants,
-                    jalons_id,
-                    status,
-                    description,
-                    cdp_email,
-                    intervenants
-                )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    id_intervenant_value,
-                    client_id,
-                    date.today().isoformat(),
-                    date_fin,
-                    titre,
-                    tags_value,
-                    jalons_id_value,
-                    status,
-                    description,
-                    cdp_email,
-                    intervenants_value,
-                ),
-            )
-            conn.commit()
-            flash("Votre demande de projet a été enregistrée.", "success")
-            conn.close()
-            return redirect(url_for('projects'))
 
         # 6b) Liste des demandes (admin)
         cursor.execute(
@@ -725,7 +728,6 @@ def projects():
             """
         )
         raw_projects = cursor.fetchall()
-        conn.close()
 
         status_map = {
             "draft": {"label": "Brouillon", "color": "gray"},
@@ -754,6 +756,33 @@ def projects():
                 'description': row[5] or "",
             })
 
+        cursor.execute(
+            "SELECT email, nom_complet FROM client ORDER BY nom_complet, email"
+        )
+        clients_raw = cursor.fetchall()
+        client_options = [
+            {
+                "email": row[0],
+                "label": f"{row[1]} ({row[0]})" if row[1] else row[0],
+            }
+            for row in clients_raw
+            if row[0]
+        ]
+
+        cursor.execute(
+            "SELECT email, nom FROM utilisateurs WHERE autorisations IN (1, 3) ORDER BY nom, email"
+        )
+        cdp_raw = cursor.fetchall()
+        cdp_options = [
+            {
+                "email": row[0],
+                "label": f"{row[1]} ({row[0]})" if row[1] else row[0],
+            }
+            for row in cdp_raw
+            if row[0]
+        ]
+
+        conn.close()
         return render_template(
             'projects_client.html',
             active_page='projects',
@@ -761,6 +790,9 @@ def projects():
             status_map=status_map,
             tag_counter=tag_counter,
             client_nom=client_nom,
+            form_data=form_data,
+            client_options=client_options,
+            cdp_options=cdp_options,
         )
 
     # 7) Liste pour intervenant (non admin)

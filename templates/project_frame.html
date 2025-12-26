@@ -64,7 +64,7 @@
                         <p class="muted">Ajoutez des intervenants et planifiez les jalons.</p>
                     </div>
                 </div>
-                <form method="POST" class="request-form">
+                <form method="POST" class="request-form" action="{{ url_for('projects', p=p.id) }}">
                     <input type="hidden" name="action" value="planning">
                     <label class="form-field">
                         <span>Intervenants (emails)</span>
@@ -149,7 +149,7 @@
             {% if is_admin %}
             <div class="detail-card" id="edit-form">
                 <h3>Modifier la demande</h3>
-                <form method="POST" class="request-form">
+                <form method="POST" class="request-form" action="{{ url_for('projects', p=p.id) }}">
                     <input type="hidden" name="action" value="edit_project">
                     <label class="form-field">
                         <span>Titre du projet *</span>

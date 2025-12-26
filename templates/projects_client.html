@@ -26,42 +26,52 @@
                 <div class="form-grid">
                     <label class="form-field">
                         <span>Email du chef de projet *</span>
-                        <input type="email" name="cdp_email" placeholder="chef.projet@example.com" required>
+                        <select name="cdp_email" required>
+                            <option value="">Sélectionner un chef de projet</option>
+                            {% for option in cdp_options %}
+                                <option value="{{ option.email }}" {% if option.email == form_data.get('cdp_email') %}selected{% endif %}>{{ option.label }}</option>
+                            {% endfor %}
+                        </select>
                     </label>
 
                 </div>
                 <div class="form-grid">
                     <label class="form-field">
                         <span>Email du client *</span>
-                        <input type="email" name="client_email" placeholder="john.doe@example.com" required>
+                        <select name="client_email" required>
+                            <option value="">Sélectionner un client</option>
+                            {% for option in client_options %}
+                                <option value="{{ option.email }}" {% if option.email == form_data.get('client_email') %}selected{% endif %}>{{ option.label }}</option>
+                            {% endfor %}
+                        </select>
                     </label>
 
                 </div>
                 <div class="form-grid">
                     <label class="form-field">
                         <span>Titre du projet *</span>
-                        <input type="text" name="titre" placeholder="Refonte site vitrine, développement d'une API..." required>
+                        <input type="text" name="titre" placeholder="Refonte site vitrine, développement d'une API..." value="{{ form_data.get('titre', '') }}" required>
                     </label>
                     <label class="form-field">
                         <span>Date souhaitée de livraison</span>
-                        <input type="date" name="date_fin">
+                        <input type="date" name="date_fin" value="{{ form_data.get('date_fin', '') }}">
                     </label>
                 </div>
 
                 <label class="form-field">
                     <span>Description</span>
-                    <textarea name="description" rows="4" placeholder="Quelques lignes sur le contexte, les objectifs, les contraintes..."></textarea>
+                    <textarea name="description" rows="4" placeholder="Quelques lignes sur le contexte, les objectifs, les contraintes...">{{ form_data.get('description', '') }}</textarea>
                 </label>
 
                 <div class="form-grid">
                     <label class="form-field">
                         <span>Intervenants (emails)</span>
-                        <textarea name="intervenants" rows="2" placeholder="inter1@example.com, inter2@example.com"></textarea>
+                        <textarea name="intervenants" rows="2" placeholder="inter1@example.com, inter2@example.com">{{ form_data.get('intervenants', '') }}</textarea>
                         <small class="muted">Séparez les emails par des virgules ou des retours à la ligne.</small>
                     </label>
                     <label class="form-field">
                         <span>Jalons (1 par ligne)</span>
-                        <textarea name="jalons" rows="2" placeholder="2024-10-01: Kickoff&#10;2024-11-15: Livraison v1"></textarea>
+                        <textarea name="jalons" rows="2" placeholder="2024-10-01: Kickoff&#10;2024-11-15: Livraison v1">{{ form_data.get('jalons', '') }}</textarea>
                         <small class="muted">Format conseillé : date: nom du jalon.</small>
                     </label>
                 </div>
@@ -69,14 +79,14 @@
                 <div class="form-grid">
                     <label class="form-field">
                         <span>Tags</span>
-                        <input type="text" name="tags" placeholder="marketing, mobile, urgent">
+                        <input type="text" name="tags" placeholder="marketing, mobile, urgent" value="{{ form_data.get('tags', '') }}">
                         <small class="muted">Séparez vos mots-clés par des virgules pour mieux suivre les priorités.</small>
                     </label>
                     <label class="form-field">
                         <span>Statut initial</span>
                         <select name="status">
                             {% for key, data in status_map.items() %}
-                                <option value="{{ key }}">{{ data.label }}</option>
+                                <option value="{{ key }}" {% if key == form_data.get('status') %}selected{% endif %}>{{ data.label }}</option>
                             {% endfor %}
                         </select>
                     </label>
