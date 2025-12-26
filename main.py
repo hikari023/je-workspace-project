@@ -7,6 +7,7 @@ from datetime import datetime, date
 from urllib.parse import urlencode
 from werkzeug.security import generate_password_hash
 from werkzeug.utils import secure_filename
+import io
 
 UPLOAD_FOLDER = 'static/img'
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif'}
@@ -219,33 +220,31 @@ def welcome():
 @app.route("/login", methods=["POST", "GET"])
 def login():
     if request.method == "POST":
-        donnees = request.form
-        email = donnees.get("email")
-        mdp = donnees.get("mdp")
+        email = request.form.get("email")
+        mdp = request.form.get("mdp")
+        
+        conn = sqlite3.connect(DATABASE)
+        conn.row_factory = sqlite3.Row 
+        cursor = conn.cursor()
+        
+        cursor.execute("SELECT * FROM utilisateurs WHERE email = ?", (email,))
+        user = cursor.fetchone()
+        conn.close()
 
-        utilisateur = recherche_utilisateur(email, mdp)
-
-        if utilisateur is not None:
-            print("utilisateur trouvé")
-            print(utilisateur)
-            # utilisateur = (id, nom, email, passwords,autorisations)
-            session["autorisations"] = utilisateur[4]
-            session["email_utilisateur"] = utilisateur[2]  # email
-            session["nom_utilisateur"] = utilisateur[1] 
-            session["gravatar_url"] = get_avatar(email)
+        if user and user['password'] == mdp:
             
-            # misceleanous (je sais ça sert fondamentalement à rien mais c'est pour me faire plaisir)
-            session["devise"] = "eur" # euro ou dollar
-            session["langue"] = "fr"  # fr / eng / esp
+            if user['valide'] == 0:
+                error = "Votre compte est en attente de validation par un administrateur."
+                return render_template("login.html", error=error)
+            session["email_utilisateur"] = user['email']
+            session["devise"] = "eur"
+            session["langue"] = "fr"
             return redirect(url_for("index"))
+        
         else:
-            print("utilisateur inconnu")
-            return render_template("login.html", error="Adresse ou mot de passe incorrect.")
-    else:
-        print(session)
-        if "email_utilisateur" in session:
-            return redirect(url_for("index"))
-        return render_template("login.html")
+            return render_template("login.html", error="Email ou mot de passe incorrect.")
+            
+    return render_template("login.html")
 
 
 # =============================
@@ -261,12 +260,16 @@ def register():
         tags_str = (donnees.get("tags") or "").strip()
         role = donnees.get("role") or "intervenant"
 
+        # Définition des rôles et du statut par défaut
         autorisations = 2 if role == "client" else 1
         tags_value = ",".join([t.strip() for t in tags_str.split(',') if t.strip()]) if tags_str else None
+        
+        valide = 0 
 
         conn = sqlite3.connect(DATABASE)
         cursor = conn.cursor()
 
+        # 1. Mise à jour de la structure de création de table
         cursor.execute(
             """--sql
             CREATE TABLE IF NOT EXISTS utilisateurs (
@@ -275,7 +278,8 @@ def register():
                 email TEXT NOT NULL UNIQUE,
                 password TEXT NOT NULL,
                 tags TEXT,
-                autorisations INTEGER DEFAULT 1
+                autorisations INTEGER DEFAULT 1,
+                valide INTEGER DEFAULT 0
             )
             """
         )
@@ -283,10 +287,14 @@ def register():
 
         cursor.execute("PRAGMA table_info(utilisateurs)")
         existing_cols = [col[1] for col in cursor.fetchall()]
+        
         if "tags" not in existing_cols:
             cursor.execute("ALTER TABLE utilisateurs ADD COLUMN tags TEXT")
         if "autorisations" not in existing_cols:
             cursor.execute("ALTER TABLE utilisateurs ADD COLUMN autorisations INTEGER DEFAULT 1")
+        if "valide" not in existing_cols:
+            cursor.execute("ALTER TABLE utilisateurs ADD COLUMN valide INTEGER DEFAULT 0") # Ajout colonne
+            
         conn.commit()
 
         cursor.execute("SELECT * FROM utilisateurs WHERE email = ?", (email,))
@@ -294,21 +302,18 @@ def register():
 
         if utilisateur is None:
             cursor.execute(
-                "INSERT INTO utilisateurs (nom, email, password, tags, autorisations) VALUES (?, ?, ?, ?, ?)",
-                (nom, email, mdp, tags_value, autorisations),
+                "INSERT INTO utilisateurs (nom, email, password, tags, autorisations, valide) VALUES (?, ?, ?, ?, ?, ?)",
+                (nom, email, mdp, tags_value, autorisations, valide),
             )
             conn.commit()
             conn.close()
-            # connexion automatique
-            session["email_utilisateur"] = email
 
-            # misceleanous (je sais ça sert fondamentalement à rien mais c'est pour me faire plaisir)
-            session["devise"] = "eur" # euro ou dollar
-            session["langue"] = "fr"  # fr / eng / esp
-            return redirect(url_for("index"))
+            message = "Votre compte a été créé avec succès. Il est en attente de validation par un administrateur."
+            
+            return render_template("login.html", error=message)
+        
         else:
             conn.close()
-            # on renvoie la page avec un message d'erreur
             error = "Cette adresse e-mail est déjà utilisée."
             return render_template("register.html", error=error)
     else:
@@ -1173,82 +1178,102 @@ def invoices():
 
 
 
-@app.route('/gestion_site',methods=['GET', 'POST']) 
+@app.route('/gestion_site', methods=['GET', 'POST']) 
 def gestion_site():
-
     if 'email_utilisateur' not in session:
         return redirect(url_for('login'))
 
-
-    if int(session.get("autorisations")) != 3:
-        print(int(session.get("autorisations")))
+    auth_level = session.get("autorisations")
+    if auth_level is None or int(auth_level) != 3:
         abort(403)
     
-    data_user = sqlite3.connect(DATABASE)
-    data_user.row_factory = sqlite3.Row
-    requete = 'SELECT id, nom, email, tags, autorisations FROM utilisateurs'
-    user_list = data_user.execute(requete).fetchall()
-    cursor = data_user.cursor()
-    
-    sub_name = request.args.get('search')
+    conn = sqlite3.connect(DATABASE)
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
 
-    def csv_add (f) :#ajout d'un .csv
-        b = True
-        ind_nom =0
-        ind_mail =0
-        ind_tag=0
-        ind_aut =0
-        ind_mdp =0
-        lignes = f.splitlines()
-        for ligne in lignes:
-            lign = ligne.split(';')
-            if b : 
-                i = 0
-                for p in lign :
-                    if p == 'Nom' or p == 'Noms' or p == 'nom' or  p == 'noms' :
-                        ind_nom =i
-                    if p == 'email' or p == 'Email' :
-                        ind_mail =i
-                    if p == 'password' or p == 'Password' :
-                       ind_mdp =i
-                    if p == 'tags' or p == 'Tags' or p == 'Tag' or  p == 'tag' :
-                       ind_tag=i
-                    if p == 'autorisations' or p == 'autorisation' or p == 'Autorisations' or  p == 'Autorisation' :
-                        ind_aut =i
-                    i+= 1
-                b=False
-            else :
-                cursor.execute("SELECT * FROM utilisateurs WHERE email = ?", (lign[ind_mail],))
-                utilisateur = cursor.fetchone()
+    if request.method == 'POST': 
+        action = request.form.get('action') 
 
-                if utilisateur is None :
-                    data_user.execute(
-                        "INSERT INTO utilisateurs (nom, email, password, tags, autorisations) VALUES (?, ?, ?, ?, ?)",
-                    (lign[ind_nom], lign[ind_mail], lign[ind_mdp], lign[ind_tag], lign[ind_aut]),
-                    )
-        data_user.commit()
-    
+        # Valider un compte
+        if action == 'validate-user':
+            user_id = request.form.get('user_id')
+            cursor.execute("UPDATE utilisateurs SET valide = 1 WHERE id = ?", (user_id,))
+            conn.commit()
+            flash("Compte validé")
 
+        # Supprimer utilisateur
+        elif action == 'delete-user':
+            user_id = request.form.get('user_id')
+            cursor.execute("DELETE FROM utilisateurs WHERE id = ?", (user_id,))
+            conn.commit()
 
-    if request.method == 'POST' : 
-        action = request.form.get('action') # on va chercher l'action qui est effectué
-        if action == 'import-csv' :
-            #print("correcte")
+        # Importer CSV
+        elif action == 'import-csv':
             fichier = request.files.get('fichier')
-            if fichier and fichier.filename!= '' : # tu m'étonne que ça marche pas quand je met pas de fichier
-                file = fichier.read().decode("utf-8") 
-                csv_add(file)
-        if action == 'export-csv' : # ça à l'air difficile ?
-            cursor.execute('SELECT * FROM utilisateurs')
-            with open("utilisateurs.csv", "w", newline='') as csv_f:
-                csv_w = csv.writer(csv_f)
-                csv_w.writerow([i[0] for i in cursor.description])
-                csv_w.writerows(cursor.fetchall())
-            data_user.close()
-            return send_file("utilisateurs.csv", as_attachment=True) # en False ça peut juste lire de façon brut (Flask le GOAT : https://tedboy.github.io/flask/generated/flask.send_file.html)
-    data_user.close()    
+            if fichier and fichier.filename != '':
+                file_content = fichier.read().decode("utf-8")
+                lignes = file_content.splitlines()
+                if len(lignes) > 1:
+                    header = lignes[0].split(';')
+                    idx = {}
+                    for i, col in enumerate(header):
+                        c = col.lower().strip()
+                        if   'nom'   in c: idx['nom'] = i
+                        elif 'email' in c: idx['email'] = i
+                        elif 'pass'  in c: idx['mdp'] = i
+                        elif 'tag'   in c: idx['tags'] = i
+                        elif 'auto'  in c: idx['aut'] = i
+                    
+                    if 'email' in idx and 'nom' in idx and 'mdp' in idx:
+                        for ligne in lignes[1:]:
+                            data = ligne.split(';')
+                            if len(data) >= 3:
+                                email = data[idx['email']]
+                                cursor.execute("SELECT id FROM utilisateurs WHERE email = ?", (email,))
+                                if cursor.fetchone() is None:
+                                    nom = data[idx['nom']]
+                                    mdp = data[idx['mdp']]
+                                    tags = data[idx['tags']] if 'tags' in idx and len(data) > idx['tags'] else ""
+                                    aut = data[idx['aut']] if 'aut' in idx and len(data) > idx['aut'] else 1
+                                    
+                                    cursor.execute(
+                                        "INSERT INTO utilisateurs (nom, email, password, tags, autorisations, valide) VALUES (?, ?, ?, ?, ?, 1)",
+                                        (nom, email, mdp, tags, aut)
+                                    )
+                        conn.commit()
 
-    return render_template('gestion_site.html', active_page='gestion_site', users = user_list)
+        # Exporter CSV 
+        elif action == 'export-csv':
+            cursor.execute('SELECT * FROM utilisateurs')
+            users_data = cursor.fetchall()
+            
+            output = io.StringIO()
+            writer = csv.writer(output, delimiter=';')
+            
+            if cursor.description:
+                writer.writerow([col[0] for col in cursor.description])
+                
+            writer.writerows(users_data)
+
+            output.seek(0)
+            conn.close()
+            
+            return send_file(
+                io.BytesIO(output.getvalue().encode('utf-8-sig')),
+                mimetype='text/csv',
+                as_attachment=True,
+                download_name='utilisateurs.csv'
+            )
+
+        conn.close()
+        return redirect(url_for('gestion_site'))
+
+    # Affichage
+    cursor.execute('SELECT * FROM utilisateurs') 
+    user_list = cursor.fetchall()
+    conn.close()
+
+    return render_template('gestion_site.html', active_page='gestion_site', users=user_list)
 
 
 @app.route('/settings', methods=['GET', 'POST'])

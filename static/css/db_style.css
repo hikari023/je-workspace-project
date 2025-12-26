@@ -457,6 +457,7 @@ input:checked + .slider:before { transform: translateX(26px); }
 .arrow {margin-left: auto;color: #9ca3af;font-weight: bold;}
 .tinder-style {background: linear-gradient(135deg, #fff 0%, #fff0f0 100%);border-color: #fecaca;}
 .tinder-style .icon-box {background: linear-gradient(45deg, #ff6b6b, #ee5253);color: white;box-shadow: 0 4px 10px rgba(238, 82, 83, 0.3);}
+.name-item.attente-validation {background-color: rgba(255, 165, 0, 0.15);border-left: 4px solid orange;}
 
 /* =========================================
    DARK MODE 

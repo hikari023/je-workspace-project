@@ -6,27 +6,83 @@
         
     <div class="gsite-header">
         <h1>Utilisateurs</h1>
-        <button onclick = "openPopup()" class="btn-primary">Importer</button>
-       
+        <div style="display: flex; gap: 15px;">
+            <button onclick="openPopup('popup-import')" class="btn-primary">Importer CSV</button>
+            
+            <button onclick="openPopup('popup-validation')" class="btn-primary" style="background-color: #f59e0b; border-color: #d97706;">
+                Validations
+            </button>
+        </div>
     </div>
+
     <div class="gsite-search">
         <input type="text" id="name-search" placeholder="Recherche">🔎
     </div>
 
-    
-    <div class = "overlay-popup">
-        <div class = 'content-popup'>
-            <h1> Ajouter un fichier :</h1>
-            <form method="POST" action = "/gestion_site" enctype="multipart/form-data">
+    <div id="popup-import" class="overlay-popup">
+        <div class="content-popup">
+            <h1>Ajouter un fichier :</h1>
+            <form method="POST" action="/gestion_site" enctype="multipart/form-data">
                 <div>
-                    <input type="file" id = "fichier" name ="fichier" accept=".csv"> <!-- https://developer.mozilla.org/fr/docs/Web/HTML/Reference/Elements/input/file -->
+                    <input type="file" id="fichier" name="fichier" accept=".csv">
                 </div>
-                <div class = "gsite-right">
-                    <button type="submit" name="action" value ="import-csv"class="btn-primary">Confirmer</button>
+                <div class="gsite-right">
+                    <button type="submit" name="action" value="import-csv" class="btn-primary">Confirmer</button>
                 </div>
             </form>
         </div>
     </div>
+
+<div id="popup-validation" class="overlay-popup">
+    <div class="content-popup" style="max-width: 900px;">
+        <h1>Demandes de création de compte</h1>
+        <p style="color: #666; margin-bottom: 20px;">Validez ou refusez les nouveaux inscrits.</p>
+        
+        <div class="table-card" style="box-shadow: none; border: 1px solid #eee;">
+            <table class="gsite-table">
+                <thead>
+                    <tr>
+                        <th>Nom</th>
+                        <th>Email</th>
+                        <th>Rôle demandé</th>
+                        <th style="text-align: right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% set demandes = users | selectattr('valide', 'equalto', 0) | list %}
+
+                    {% if demandes|length > 0 %}
+                    
+                        {% for user in demandes %}
+                        <tr>
+                            <td>{{ user['nom'] }}</td>
+                            <td>{{ user['email'] }}</td>
+                            <td><span class="tag-pill">Nouveau</span></td>
+                            <td style="text-align: right; display: flex; justify-content: flex-end; gap: 10px;">
+                                <form method="POST" action="/gestion_site">
+                                    <input type="hidden" name="user_id" value="{{ user['id'] }}">
+                                    <button type="submit" name="action" value="validate-user" class="btn-primary" style="padding: 5px 10px; font-size: 12px;">✔ Accepter</button>
+                                    <button type="submit" name="action" value="delete-user" class="btn-danger" style="padding: 5px 10px; font-size: 12px; margin: 0;">✖ Refuser</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+
+                    {% else %}
+                        
+                        {# 3. Si la liste filtrée est vide, on affiche ce message #}
+                        <tr id="empty-msg">
+                            <td colspan="4" style="text-align: center; color: #999; padding: 20px;">
+                                Aucune demande en attente.
+                            </td>
+                        </tr>
+
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
 
     <div class="table-card">
         <table class="gsite-table">
@@ -42,13 +98,14 @@
             </thead>
     
             <tbody>
-                {% for user in users %}
-                <tr class ="name-item" onclick="location.href='{{ url_for('compte', id=user['id']) }}'">
-                    <td>{{ loop.index }}</td>
+    {% for user in users %}
+<tr class="name-item {{ 'attente-validation' if user['valide'] == 0 else '' }}" 
+    onclick="location.href='{{ url_for('compte', id=user['id']) }}'">
+        <td>{{ loop.index }}</td>
                     <td>{{ user['id'] }}</td>
-                    <td class="name-select">{{ user['nom'] }}</td><!-- Pour la fonction de recherche-->
+                    <td class="name-select">{{ user['nom'] }}</td>
                     <td>{{ user['email'] }}</td>
-                    <td>{{ user['tags'] if user['tags'] else '-' }}</td> <!-- certains avaient None-->
+                    <td>{{ user['tags'] if user['tags'] else '-' }}</td>
                     <td style="text-align: right;">
                         {{ user['autorisations'] if user['autorisations'] is not none else '-' }}
                     </td>
@@ -58,31 +115,30 @@
         </table>
     </div>
     <div class="gsite-right">
-        <form method="POST" action = "/gestion_site" enctype="multipart/form-data">
-            <button type="submit" name="action" value ="export-csv" class="btn-primary">Exporter</button>
+        <form method="POST" action="/gestion_site" enctype="multipart/form-data">
+            <button type="submit" name="action" value="export-csv" class="btn-primary">Exporter</button>
         </form>
     </div>
     
 </div>
 
 <script>
-
-    const openPopup = () => {
-        const popup = document.querySelector(".overlay-popup");
-        popup.classList.toggle('activate-popup')// on/off
+    const openPopup = (popupId) => {
+        const popup = document.getElementById(popupId);
+        if(popup) {
+            popup.classList.add('activate-popup');
+        }
     }
 
-    const popup = document.querySelector(".overlay-popup");
-
-    // plutot d'utiliser une croix, il plus beau de clisuer dehors (le bouton 'x' était moche :( ))
     window.addEventListener('click', (event) => {
-    if (event.target === popup) {
-        popup.classList.remove('activate-popup');
-    }});
+        if (event.target.classList.contains('overlay-popup')) {
+            event.target.classList.remove('activate-popup');
+        }
+    });
 
     document.addEventListener("DOMContentLoaded", function() {
         const searchInput = document.getElementById('name-search');
-        const tableau = document.querySelectorAll('.name-item');// contrairement à chat,ici c'est un tableau
+        const tableau = document.querySelectorAll('.name-item');
 
         searchInput.addEventListener('input', function(e) {
             const searchTerm = e.target.value.toLowerCase();
@@ -90,7 +146,7 @@
             tableau.forEach(element => {
                 const name = element.querySelector('.name-select').textContent.toLowerCase();
                 if(name.includes(searchTerm)){
-                    element.style.display = "";// bah? j'ai rétiré flex pour voir et ça marche -_-
+                    element.style.display = "";
                 } else{
                     element.style.display = "none";
                 }
