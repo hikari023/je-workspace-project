@@ -236,7 +236,10 @@ def login():
             if user['valide'] == 0:
                 error = "Votre compte est en attente de validation par un administrateur."
                 return render_template("login.html", error=error)
-            session["email_utilisateur"] = user['email']
+            session["autorisations"] = user['autorisations']
+            session["email_utilisateur"] = user['email']  # email
+            session["nom_utilisateur"] = user['nom'] 
+            session["gravatar_url"] = get_avatar(email)
             session["devise"] = "eur"
             session["langue"] = "fr"
             return redirect(url_for("index"))
@@ -326,7 +329,8 @@ def register():
 @app.route("/logout")
 def logout():
     print(session)
-    session.pop("email_utilisateur", None)
+    # session.pop("email_utilisateur", None)
+    session.clear()
     print(session)
     return redirect(url_for("login"))
 
