@@ -1285,6 +1285,17 @@ def gestion_site():
                 as_attachment=True,
                 download_name='uutilisateurs.csv'
             )
+        
+        elif action == 'supprimer':
+            selected_ids = request.form.getlist('user-ids')# ? liste des ids sélectionnées
+            if  not selected_ids :
+                error = "Sélectionner la personne à supprimer"
+                is_error = True 
+            else :
+                sql_liste = ', '.join(['?'] * len(selected_ids)) # ? pour avoir la liste des id an sql (juste plein de ? join)
+                cursor.execute(f'DELETE FROM utilisateurs WHERE id IN ({sql_liste})',selected_ids)
+                conn.commit()
+            
 
         # ? Ajout d'un utilisateur
         elif action == 'ajout-utilisateur':

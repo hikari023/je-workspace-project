@@ -73,7 +73,7 @@ h1 span { color: #22c55e; font-weight: bold; }
 .btn-secondary { background: white; border: 1px solid #d1d5db; color: #374151; padding: 10px 20px; border-radius: 6px; cursor: pointer; }
 .btn-secondary:hover { background-color: #f3f4f6; }
 
-.btn-danger { background: transparent; border: 1px solid #ef4444; color: #ef4444; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold; margin-top: 10px; }
+.btn-danger { background: transparent; border: 1px solid #ef4444; color: #ef4444; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-weight: bold; border:none}
 .btn-danger:hover { background-color: #fee2e2; }
 
 .overlay-popup{position: fixed;top : 0;left : 0;height : 100%;width : 100%;display: none; align-items: center;justify-content: center;background-color: rgba(0, 0, 0, 0.5); /* Pour mettre du flou*/backdrop-filter: blur(8px);}
