@@ -30,15 +30,32 @@
                 <h3>Jalons</h3>
 
                 {% if p.jalons %}
-                    <div class="task-list">
-                        {% for jalon in p.jalons %}
-                        <div class="task-item">
-                            <span class="task-text">{{ jalon.nom }}</span>
-                            {% if jalon.date %}
-                                <span class="muted">({{ jalon.date }})</span>
-                            {% endif %}
+                    {% set current_jalon = p.jalons[0] %}
+                    <div class="milestone-panel">
+                        <div class="milestone-current">
+                            <div class="milestone-current-header">
+                                <span class="milestone-title">Jalon actuel</span>
+                                <span class="milestone-name">{{ current_jalon.nom }}</span>
+                            </div>
+                            <div class="milestone-meta">Date limite : {{ current_jalon.date or "Non définie" }}</div>
+                            <div class="milestone-tasks">
+                                {% if current_jalon.taches %}
+                                    {% for tache in current_jalon.taches %}
+                                        <span class="milestone-task">{{ tache }}</span>
+                                    {% endfor %}
+                                {% else %}
+                                    <span class="milestone-empty">Aucune tâche assignée à ce jalon.</span>
+                                {% endif %}
+                            </div>
                         </div>
-                        {% endfor %}
+                        <div class="milestone-track">
+                            {% for jalon in p.jalons %}
+                                <div class="milestone-card">
+                                    <div class="milestone-card-title">{{ jalon.nom }}</div>
+                                    <div class="milestone-card-date">{{ jalon.date or "Date à définir" }}</div>
+                                </div>
+                            {% endfor %}
+                        </div>
                     </div>
                 {% else %}
                     <p class="empty-msg">Aucun jalon défini.</p>

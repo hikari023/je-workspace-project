@@ -412,6 +412,20 @@ input:checked + .slider:before { transform: translateX(26px); }
 .timeline-content { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 12px; }
 .timeline-title { font-weight: 700; color: #111827; font-size: 14px; }
 .timeline-date { color: #6b7280; font-size: 12px; margin-top: 4px; }
+.milestone-panel { display: flex; flex-direction: column; gap: 18px; }
+.milestone-current { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 18px 20px; box-shadow: 0 6px 16px rgba(17, 24, 39, 0.06); }
+.milestone-current-header { display: flex; flex-direction: column; gap: 6px; }
+.milestone-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #6b7280; }
+.milestone-name { font-size: 18px; font-weight: 700; color: #111827; }
+.milestone-meta { margin-top: 10px; color: #6b7280; font-size: 14px; }
+.milestone-tasks { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+.milestone-task { background: #f3f4f6; border-radius: 999px; padding: 6px 10px; font-size: 12px; color: #111827; border: 1px solid #e5e7eb; }
+.milestone-empty { color: #6b7280; font-size: 14px; }
+.milestone-track { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(160px, 1fr); gap: 18px; padding: 16px 10px; overflow-x: auto; border-radius: 14px; border: 1px solid #e5e7eb; background: #ffffff; }
+.milestone-track::before { content: ""; position: absolute; left: 18px; right: 18px; top: 50%; height: 4px; transform: translateY(-50%); background: linear-gradient(90deg, #9ca3af, #d1d5db); border-radius: 999px; z-index: 0; }
+.milestone-card { position: relative; z-index: 1; background: #fef3e2; border-radius: 18px; padding: 18px 16px; min-height: 120px; box-shadow: 0 10px 18px rgba(15, 23, 42, 0.08); border: 1px solid #f3e2c8; display: flex; flex-direction: column; gap: 8px; }
+.milestone-card-title { font-weight: 700; color: #111827; font-size: 15px; }
+.milestone-card-date { font-size: 12px; color: #6b7280; }
 .custom-checkbox { position: relative; display: inline-block; width: 20px; height: 20px; cursor: pointer; }
 .custom-checkbox input { opacity: 0; width: 0; height: 0; }
 .checkmark { position: absolute; top: 0; left: 0; height: 20px; width: 20px; background-color: #fff; border-radius: 4px; border: 1px solid #d1d5db; }
@@ -555,6 +569,10 @@ body.dark-mode .hero-content .subtitle,
 body.dark-mode .action-info p {color: #a0a0a0;}
 body.dark-mode .tinder-style {background: #252526;border-color: #7f1d1d;}
 body.dark-mode .gsite-table td {color : #F2F0F0}
+body.dark-mode .milestone-current, body.dark-mode .milestone-track { background: #252526; border-color: #333; }
+body.dark-mode .milestone-card { background: #3a2d1f; border-color: #4a3726; }
+body.dark-mode .milestone-card-title { color: #f3f4f6; }
+body.dark-mode .milestone-task { background: #2b2b2b; border-color: #3a3a3a; color: #e5e7eb; }
 body.dark-mode .p-footer {border-top-color: #333;}
 body.dark-mode .new-project-card {background-color: #202020;border-color: #444;color: #a0a0a0;}
 body.dark-mode .new-project-card:hover {background-color: #252526;border-color: #22c55e;color: #22c55e;}

@@ -638,14 +638,14 @@ def projects():
         conn.close()
         return redirect(url_for('projects'))
 
-    # 6) Liste des projets (pas de p=...)
+    #  Liste des projets (pas de p=...)
     if is_admin:
         client_id = None
         client_nom = "Admin"
         form_data = {}
         form_error = False
 
-        # 6a) Creation d'un projet par admin
+        # Creation d'un projet par admin
         if request.method == "POST":
             form_data = request.form
             titre = (form_data.get("titre") or "").strip()
@@ -738,7 +738,7 @@ def projects():
                 conn.close()
                 return redirect(url_for('projects'))
 
-        # 6b) Liste des demandes (admin)
+        #Liste des demandes (admin)
         cursor.execute(
             """--sql
             SELECT id, objets, status, tags_intervenants, date_fin, description
@@ -789,8 +789,8 @@ def projects():
         ]
 
         cursor.execute(
-            "SELECT email, nom FROM utilisateurs WHERE autorisations IN (1, 3) ORDER BY nom, email"
-        )
+             "SELECT email, nom FROM utilisateurs WHERE autorisations = 2 ORDER BY nom, email"
+             )
         cdp_raw = cursor.fetchall()
         cdp_options = [
             {
@@ -814,7 +814,7 @@ def projects():
             cdp_options=cdp_options,
         )
 
-    # 7) Liste pour intervenant (non admin)
+    # Liste pour intervenant (non admin)
     query = """--sql
         SELECT
             c.id,
