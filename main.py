@@ -1199,7 +1199,7 @@ def gestion_site():
 
     auth_level = session.get("autorisations")
     if auth_level is None or int(auth_level) != 3:
-        abort(403)
+       abort(403)
     is_error = False # ? bool pour déclencher une erreur (ex avec ajout)
 
     conn = sqlite3.connect(DATABASE)
@@ -1259,7 +1259,13 @@ def gestion_site():
 
         # ? Exporter CSV 
         elif action == 'export-csv':
-            cursor.execute('SELECT * FROM utilisateurs')
+            selected_ids = request.form.getlist('user-ids')# ? liste des ids sélectionnées
+            #print(selected_ids) bon l'erreur vient du html
+            if  not selected_ids :
+                cursor.execute('SELECT * FROM utilisateurs')
+            else :
+                sql_liste = ', '.join(['?'] * len(selected_ids)) # ? pour avoir la liste des id an sql (juste plein de ? join)
+                cursor.execute(f'SELECT * FROM utilisateurs WHERE id IN ({sql_liste})',selected_ids)
             users_data = cursor.fetchall()
             
             output = io.StringIO()
@@ -1273,11 +1279,11 @@ def gestion_site():
             output.seek(0)
             conn.close()
             
-            return send_file(
+            return send_file(#merci flask quand meme
                 io.BytesIO(output.getvalue().encode('utf-8-sig')),
-                mimetype='text/csv',
+                mimetype='csv',
                 as_attachment=True,
-                download_name='utilisateurs.csv'
+                download_name='uutilisateurs.csv'
             )
 
         # ? Ajout d'un utilisateur
@@ -1305,7 +1311,9 @@ def gestion_site():
             else:
                 error = "Cette adresse e-mail est déjà utilisée."
                 is_error = True
-    
+
+        elif action == 'add-selected':
+            new_id = request.get()
 
     # Affichage
     cursor.execute('SELECT * FROM utilisateurs') 
