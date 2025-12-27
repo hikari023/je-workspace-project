@@ -1298,42 +1298,68 @@ def settings():
     conn = sqlite3.connect(DATABASE)
     cursor = conn.cursor()
 
-    # --- MIGRATION AUTOMATIQUE ---
+    # --- MIGRATION AUTOMATIQUE (Sécurité colonne avatar) ---
     cursor.execute("PRAGMA table_info(utilisateurs)")
     cols = [col[1] for col in cursor.fetchall()]
     if 'avatar' not in cols:
         cursor.execute("ALTER TABLE utilisateurs ADD COLUMN avatar TEXT")
         conn.commit()
 
-    # --- SAUVEGARDE ---
+    # --- SAUVEGARDE (POST) ---
     if request.method == 'POST':
         try:
             nom = request.form.get('nom')
             email = request.form.get('email')
             tags_str = request.form.get('tags')
-
             bio = request.form.get('bio', '')
             disponibilite = request.form.get('disponibilite', 'Disponible')
             langues = request.form.get('langues', '')
             liens = request.form.get('liens', '')
+            nouveau_mdp = request.form.get('new_password')
+            
             tags_clean = ",".join([t.strip() for t in tags_str.split(',') if t.strip()]) if tags_str else ""
+            avatar_filename = None
+
+            # --- GESTION DE L'AVATAR ---
+            if 'avatar' in request.files:
+                file = request.files['avatar']
+                if file and file.filename != '':
+
+                    # Vérification de la taille du fichier
+                    file.seek(0, os.SEEK_END)
+                    file_length = file.tell()
+                    file.seek(0)
+
+                    if file_length > MAX_FILE_SIZE:
+                        flash("Erreur : L'image dépasse 5 Mo.", "danger")
+                    elif allowed_file(file.filename):
+                        ext = file.filename.rsplit('.', 1)[1].lower()
+                        cursor.execute("SELECT id FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
+                        res_uid = cursor.fetchone()
+                        uid = res_uid[0] if res_uid else "unknown"
+                        
+                        import time
+                        filename = f"user_{uid}_{int(time.time())}.{ext}"
+                        
+                        if not os.path.exists(UPLOAD_FOLDER):
+                            os.makedirs(UPLOAD_FOLDER)
+                            
+                        file.save(os.path.join(UPLOAD_FOLDER, filename))
+                        avatar_filename = filename
+                    else:
+                        flash("Format d'image non supporté.", "danger")
 
             query = """UPDATE utilisateurs 
                        SET nom = ?, email = ?, tags = ?, bio = ?, disponibilite = ?, langues = ?, liens = ?"""
             params = [nom, email, tags_clean, bio, disponibilite, langues, liens]
 
-            if 'avatar' in request.files:
-                file = request.files['avatar']
-                if file and file.filename != '':
-                    ext = file.filename.rsplit('.', 1)[1].lower()
-                    import time
-                    filename = f"user_{int(time.time())}.{ext}"
-                    if not os.path.exists(UPLOAD_FOLDER):
-                        os.makedirs(UPLOAD_FOLDER)
-                    file.save(os.path.join(UPLOAD_FOLDER, filename))
-                    
-                    query += ", avatar = ?"
-                    params.append(filename)
+            if nouveau_mdp:
+                query += ", password = ?"
+                params.append(nouveau_mdp)
+            
+            if avatar_filename:
+                query += ", avatar = ?"
+                params.append(avatar_filename)
 
             query += " WHERE email = ?"
             params.append(session['email_utilisateur'])
@@ -1346,32 +1372,24 @@ def settings():
             
             flash("Profil mis à jour !", "success")
             return redirect(url_for('compte'))
+
         except Exception as e:
             print(f"Erreur settings: {e}")
-            flash(f"Erreur : {e}", "danger")
+            flash(f"Erreur lors de la mise à jour : {e}", "danger")
         finally:
             conn.close()
             
         return redirect(url_for('settings'))
 
-    # --- AFFICHAGE ---
-    cursor.execute("SELECT * FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
-    row = cursor.fetchone()
-    conn.close()
-
-    if row:
-        utilisateur = list(row)
-        
-        if len(utilisateur) > 4 and utilisateur[4]:
-            utilisateur[4] = utilisateur[4].split(",")
-        else:
-            if len(utilisateur) > 4: utilisateur[4] = []
-
-        # On envoie 'avatar_url' séparément pour être propre dans le template
+    # --- AFFICHAGE (GET) ---
+    user = get_user_data_full_tuple(session['email_utilisateur'])
+    
+    if user:
+        utilisateur_liste = list(user)
         return render_template('settings.html', 
                                active_page='settings', 
-                               user=utilisateur, 
-                               avatar_url=get_avatar(email=utilisateur[2]))
+                               user=utilisateur_liste, 
+                               avatar_url=user[6])
     
     return redirect(url_for('login'))
 
