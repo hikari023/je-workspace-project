@@ -210,6 +210,7 @@ h1 span { color: #22c55e; font-weight: bold; }
 .gsite-search{border-radius: 30px; background-color :#22c55e;border-style: solid; border-width: 2px;display: flex; align-items: center; padding: 3px 15px;max-width: 200px ;border-color: #22c55e; }
 .gsite-search input {border: none;outline: none;background: transparent;flex-grow: 1; display: flex; align-items: center; color:#ffffff; font-weight: bold}
 .gsite-search input::placeholder {color:#ffffff; font-weight: bold}/*Trop bien ça*/
+.gsite-error{color: rgba(255, 47, 47, 0.803);align-content: center;}
 
 
 /* --- PROJECTS --- */

@@ -1200,7 +1200,8 @@ def gestion_site():
     auth_level = session.get("autorisations")
     if auth_level is None or int(auth_level) != 3:
         abort(403)
-    
+    is_error = False # ? bool pour déclencher une erreur (ex avec ajout)
+
     conn = sqlite3.connect(DATABASE)
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
@@ -1221,7 +1222,7 @@ def gestion_site():
             cursor.execute("DELETE FROM utilisateurs WHERE id = ?", (user_id,))
             conn.commit()
 
-        # Importer CSV
+        # ? Importer CSV
         elif action == 'import-csv':
             fichier = request.files.get('fichier')
             if fichier and fichier.filename != '':
@@ -1256,7 +1257,7 @@ def gestion_site():
                                     )
                         conn.commit()
 
-        # Exporter CSV 
+        # ? Exporter CSV 
         elif action == 'export-csv':
             cursor.execute('SELECT * FROM utilisateurs')
             users_data = cursor.fetchall()
@@ -1279,15 +1280,40 @@ def gestion_site():
                 download_name='utilisateurs.csv'
             )
 
-        conn.close()
-        return redirect(url_for('gestion_site'))
+        # ? Ajout d'un utilisateur
+        elif action == 'ajout-utilisateur':
+            donnees = request.form
+            email = donnees.get("email")
+            nom = donnees.get("nom")
+            mdp = donnees.get("mdp")
+            role = donnees.get("role") 
+            val_r = 1
+            if role == "cdp" :
+                val_r =2
+            elif role == "admin" :
+                val_r=3
+
+            cursor.execute("SELECT * FROM utilisateurs WHERE email = ?", (email,))
+            utilisateur = cursor.fetchone()
+
+            if utilisateur is None:
+                cursor.execute(
+                "INSERT INTO utilisateurs (nom, email, password,autorisations) VALUES (?, ?, ?, ?)",
+                (nom, email, mdp, val_r),
+                )
+                conn.commit()
+            else:
+                error = "Cette adresse e-mail est déjà utilisée."
+                is_error = True
+    
 
     # Affichage
     cursor.execute('SELECT * FROM utilisateurs') 
     user_list = cursor.fetchall()
     conn.close()
-
-    return render_template('gestion_site.html', active_page='gestion_site', users=user_list)
+    if is_error :
+        return render_template('gestion_site.html', active_page='gestion_site', users=user_list, error=error)
+    return render_template('gestion_site.html', active_page='gestion_site', users=user_list,error=None)
 
 
 @app.route('/settings', methods=['GET', 'POST'])

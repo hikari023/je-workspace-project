@@ -7,16 +7,62 @@
     <div class="gsite-header">
         <h1>Utilisateurs</h1>
         <div style="display: flex; gap: 15px;">
+            <button onclick="openPopup('popup-ajout')" class="btn-primary">+</button>
+
             <button onclick="openPopup('popup-import')" class="btn-primary">Importer CSV</button>
             
             <button onclick="openPopup('popup-validation')" class="btn-primary" style="background-color: #f59e0b; border-color: #d97706;">
                 Validations
             </button>
+            
         </div>
     </div>
 
     <div class="gsite-search">
         <input type="text" id="name-search" placeholder="Recherche">🔎
+    </div>
+   
+
+    <div id="popup-ajout" class="overlay-popup {% if error %}activate-popup{% endif %}">
+        <div class="content-popup">
+            <h3 style="margin-bottom: 20px;"><i class="fas fa-id-card"></i> Ajouter un utilisateur :</h3>
+            <form method="POST" class="add-form">
+                <div class="form-group">
+                    <div>
+                        <label for="nom">Nom :</label>
+                    </div>
+                        <input class="form-input" type="text" name="nom" id="nom" required autocomplete="name">
+                </div>      
+                <div class="form-group">
+                    <div>
+                        <label for="email">Adresse e-mail : </label>
+                    </div>                    
+                        <input class="form-input" type="email" name="email" id="email" required autocomplete="email">
+                </div>
+                <div class="form-group">
+                    <div>
+                        <label for="mdp">Mot de passe : </label>
+                    </div>
+                    <input class="form-input" type="password" name="mdp" id="mdp" required autocomplete="new-password">
+                </div>
+                <div class="form-group">
+                    <label for="role">Type de compte</label>
+                    <select class="form-input" name="role" id="role">
+                        <option value="intervenant">Intervenant.e</option>
+                        <option value="cdp">Chef de projet</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+                <div class="gsite-right">
+                    <button type="submit" name="action" value="ajout-utilisateur" class="btn-primary">Ajouter</button>
+                </div>
+                {% if error %}
+                        <div class="gsite-error">
+                            {{ error }}
+                        </div>
+                {% endif %}
+            </form> 
+        </div>
     </div>
 
     <div id="popup-import" class="overlay-popup">
@@ -99,9 +145,8 @@
     
             <tbody>
     {% for user in users %}
-<tr class="name-item {{ 'attente-validation' if user['valide'] == 0 else '' }}" 
-    onclick="location.href='{{ url_for('compte', id=user['id']) }}'">
-        <td>{{ loop.index }}</td>
+            <tr class="name-item {{ 'attente-validation' if user['valide'] == 0 else '' }}" onclick="location.href='{{ url_for('compte', id=user.id) }}'">
+                    <td>{{ loop.index }}</td>
                     <td>{{ user['id'] }}</td>
                     <td class="name-select">{{ user['nom'] }}</td>
                     <td>{{ user['email'] }}</td>
@@ -114,6 +159,7 @@
             </tbody>
         </table>
     </div>
+   
     <div class="gsite-right">
         <form method="POST" action="/gestion_site" enctype="multipart/form-data">
             <button type="submit" name="action" value="export-csv" class="btn-primary">Exporter</button>

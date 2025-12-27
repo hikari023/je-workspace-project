@@ -271,7 +271,7 @@ body.app-body {
 /* =======================
    Pop - Up
    ======================= */
-/* Aide : https://www.youtube.com/watch?v=KWHuYFImKsg*/
+/* Aide : https://www.youtube.com/watch?v=KWHuYFImKsg
 .overlay-popup{
   position: fixed;
   top : 0;
@@ -285,7 +285,7 @@ body.app-body {
 }
 
 .activate-popup{
-  display: flex !important;/*on/off*/
+  display: flex !important;/*on/off
 }
 
 .content-popup{
@@ -295,7 +295,7 @@ body.app-body {
   background-color: #6b7280;
   border-radius: 20px ;
   position : relative;
-  background: rgba(107, 114, 128, 0.8); /* Fond gris semi-transparent */
+  background: rgba(107, 114, 128, 0.8); Fond gris semi-transparent 
   z-index: 1000;
 
 }
@@ -315,4 +315,4 @@ body.app-body {
   position: absolute;
   top: 0;
   right: inherit
-}
+}*/
