@@ -73,7 +73,7 @@
         </h3>
         <div class="bio-container">
             {% if user[7] %}
-                <p style="line-height: 1.6; color: #4b5563; margin: 0;">{{ user[7] }}</p>
+                <p class="aboutim">{{ user[7] }}</p>
             {% elif is_me %}
                 <a href="{{ url_for('settings') }}" style="display: block; text-align: center; padding: 30px; border: 2px dashed #d1d5db; border-radius: 12px; text-decoration: none; color: #6b7280; transition: 0.3s;">
                     <i class="fas fa-pen-nib" style="font-size: 1.5rem; color: var(--primary-color); margin-bottom: 10px;"></i>
