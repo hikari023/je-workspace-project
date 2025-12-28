@@ -1186,10 +1186,6 @@ def tinder():
                            current_project_id=project_id,
                            current_project_title=project_title)
 
-@app.route('/invoices') # TODO: Rendre fonctionnel ( + relier a la db)
-def invoices():
-    return render_template('invoices.html', active_page='invoices')
-
 
 
 @app.route('/gestion_site', methods=['GET', 'POST']) 
@@ -1550,7 +1546,6 @@ def compte():
         projects=projects_list,
         waiting_projects=waiting_count,
         opportunities=opp_count,
-        overdue_invoices=overdue_count,
         active_page="compte",
         documents=documents,
         is_me=is_me

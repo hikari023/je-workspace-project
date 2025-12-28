@@ -195,15 +195,6 @@
                 </div>
             </div>
 
-            {% if is_me %}
-            <div class="settings-card stat-card {% if overdue_invoices > 0 %}border-danger{% endif %}">
-                <h3>💳 Facturation</h3>
-                <div class="stat-content">
-                    <a href="{{ url_for('invoices') }}" class="mini-link">Mes factures →</a>
-                </div>
-            </div>
-            {% endif %}
-
         </div> 
 
         
