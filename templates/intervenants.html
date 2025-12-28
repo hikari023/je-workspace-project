@@ -76,7 +76,7 @@
                                     <small>Match : {{ candidate.common_tags }}</small>
                                 </p>
 
-                                <a href="#" class="btn-view-profile">Voir le profil</a>
+                                <a href="{{ url_for('compte', id=candidate.id) }}" class="btn-view-profile">Voir le profil</a>
                             </div>
                             {% endfor %}
                         </div>
