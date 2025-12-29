@@ -6,15 +6,24 @@ import sqlite3
 import hashlib
 from datetime import datetime, date
 from urllib.parse import urlencode
-from werkzeug.security import generate_password_hash
+from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 import io
 
+DATABASE = 'static/dk_bdd.db'
 UPLOAD_FOLDER = 'static/img'
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif'}
 MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 Mo
 UPLOAD_FOLDER = 'static/uploads/documents'
 
+app = Flask(__name__)
+app.secret_key = "9f6f6bf0b2ff2c66ecfecce096f363dae01313d84891368c423687155451b778"
+app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+
+
+# =============================
+# FONCTIONS UTILITAIRES
+# =============================
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
@@ -97,28 +106,6 @@ def create_jalons_from_text(cursor, raw_value):
         jalon_ids.append(cursor.lastrowid)
     return jalon_ids
 
-DATABASE = 'static/dk_bdd.db'
-
-app = Flask(__name__)
-app.secret_key = "9f6f6bf0b2ff2c66ecfecce096f363dae01313d84891368c423687155451b778"
-import os
-from werkzeug.utils import secure_filename
-app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
-
-# =============================
-# FONCTIONS UTILITAIRES
-# =============================
-def recherche_utilisateur(email, mot_de_passe):
-    conn = sqlite3.connect(DATABASE)
-    cursor = conn.cursor()
-    cursor.execute(
-        "SELECT id, nom, email, password, autorisations FROM utilisateurs WHERE email = ? AND password = ?",
-        (email, mot_de_passe),
-    )
-    utilisateur = cursor.fetchone()
-    conn.close()
-    return utilisateur  # soit un tuple, soit None
-
 def get_user_data_full_tuple(email):
     conn = sqlite3.connect(DATABASE)
     cursor = conn.cursor()
@@ -169,37 +156,44 @@ def ensure_project_tables(cursor):
             date_fin TEXT,
             objets TEXT,
             tags_intervenants TEXT,
-            jalons_id INTEGER,
+            jalons_id TEXT,
             status TEXT,
             description TEXT,
             intervenants TEXT,
             FOREIGN KEY (id_cdp) REFERENCES utilisateurs(id),
-            FOREIGN KEY (id_client) REFERENCES client(id),
-            FOREIGN KEY (jalons_id) REFERENCES jalon(id)
+            FOREIGN KEY (id_client) REFERENCES client(id)
         )
         """
     )
-
-def ensure_interaction_table(cursor):
-    # On ajoute project_id
+    
+    cursor.execute(
+            """--sql
+            CREATE TABLE IF NOT EXISTS utilisateurs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                nom TEXT NOT NULL,
+                email TEXT NOT NULL UNIQUE,
+                password TEXT NOT NULL,
+                tags TEXT,
+                autorisations INTEGER DEFAULT 1,
+                valide INTEGER DEFAULT 0
+            )
+            """
+        )
+    
     cursor.execute("""--sql
         CREATE TABLE IF NOT EXISTS interactions (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             swiper_id INTEGER,
             target_id INTEGER,
-            project_id INTEGER,  -- NOUVEAU : Lien avec le projet
+            project_id INTEGER,
             action TEXT,
             target_type TEXT,
             timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
-            UNIQUE(swiper_id, target_id, project_id) -- Unicité par projet
-        )
-    """)
-    
-    # Migration "à la volée" si la colonne manque (pour éviter de supprimer ta DB)
-    cursor.execute("PRAGMA table_info(interactions)")
-    cols = [col[1] for col in cursor.fetchall()]
-    if 'project_id' not in cols:
-        cursor.execute("ALTER TABLE interactions ADD COLUMN project_id INTEGER")
+            UNIQUE(swiper_id, target_id, project_id)
+            FOREIGN KEY (swiper_id) REFERENCES utilisateurs(id),
+            FOREIGN KEY (target_id) REFERENCES utilisateurs(id),
+            FOREIGN KEY (project_id) REFERENCES commandes(id))"""
+            )
 
 
 # =============================
@@ -240,13 +234,13 @@ def login():
         user = cursor.fetchone()
         conn.close()
 
-        if user and user['password'] == mdp:
+        if user and check_password_hash(user['password'], mdp):
             
             if user['valide'] == 0:
                 error = "Votre compte est en attente de validation par un administrateur."
                 return render_template("login.html", error=error)
             session["autorisations"] = user['autorisations']
-            session["email_utilisateur"] = user['email']  # email
+            session["email_utilisateur"] = user['email']
             session["nom_utilisateur"] = user['nom'] 
             session["gravatar_url"] = get_avatar(email)
             session["devise"] = "eur"
@@ -265,12 +259,14 @@ def login():
 @app.route("/register", methods=["POST", "GET"])
 def register():
     if request.method == "POST":
-        donnees = request.form
-        email = donnees.get("email")
-        nom = donnees.get("nom")
-        mdp = donnees.get("mdp")
+        donnees  = request.form
+        email    = donnees.get("email")
+        nom      = donnees.get("nom")
+        mdp      = donnees.get("mdp")
         tags_str = (donnees.get("tags") or "").strip()
-        role = donnees.get("role") or "intervenant"
+        role     = donnees.get("role") or "intervenant"
+        
+        hashed_password = generate_password_hash(mdp)
 
         # Définition des rôles et du statut par défaut
         autorisations = 2 if role == "client" else 1
@@ -280,34 +276,7 @@ def register():
 
         conn = sqlite3.connect(DATABASE)
         cursor = conn.cursor()
-
-        # 1. Mise à jour de la structure de création de table
-        cursor.execute(
-            """--sql
-            CREATE TABLE IF NOT EXISTS utilisateurs (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                nom TEXT NOT NULL,
-                email TEXT NOT NULL UNIQUE,
-                password TEXT NOT NULL,
-                tags TEXT,
-                autorisations INTEGER DEFAULT 1,
-                valide INTEGER DEFAULT 0
-            )
-            """
-        )
-        conn.commit()
-
-        cursor.execute("PRAGMA table_info(utilisateurs)")
-        existing_cols = [col[1] for col in cursor.fetchall()]
-        
-        if "tags" not in existing_cols:
-            cursor.execute("ALTER TABLE utilisateurs ADD COLUMN tags TEXT")
-        if "autorisations" not in existing_cols:
-            cursor.execute("ALTER TABLE utilisateurs ADD COLUMN autorisations INTEGER DEFAULT 1")
-        if "valide" not in existing_cols:
-            cursor.execute("ALTER TABLE utilisateurs ADD COLUMN valide INTEGER DEFAULT 0") # Ajout colonne
-            
-        conn.commit()
+        ensure_project_tables(cursor)
 
         cursor.execute("SELECT * FROM utilisateurs WHERE email = ?", (email,))
         utilisateur = cursor.fetchone()
@@ -315,14 +284,12 @@ def register():
         if utilisateur is None:
             cursor.execute(
                 "INSERT INTO utilisateurs (nom, email, password, tags, autorisations, valide) VALUES (?, ?, ?, ?, ?, ?)",
-                (nom, email, mdp, tags_value, autorisations, valide),
+                (nom, email, hashed_password, tags_value, autorisations, valide),
             )
             conn.commit()
             conn.close()
-
-            message = "Votre compte a été créé avec succès. Il est en attente de validation par un administrateur."
             
-            return render_template("login.html", error=message)
+            return render_template("login.html", error="Votre compte a été créé avec succès. Il est en attente de validation par un administrateur.")
         
         else:
             conn.close()
@@ -337,10 +304,7 @@ def register():
 # =============================
 @app.route("/logout")
 def logout():
-    print(session)
-    # session.pop("email_utilisateur", None)
     session.clear()
-    print(session)
     return redirect(url_for("login"))
 
 # =============================
@@ -438,8 +402,6 @@ def projects():
 
     conn = sqlite3.connect(DATABASE)
     cursor = conn.cursor()
-
-    # On s'assure que les tables et colonnes existent
     ensure_project_tables(cursor)
 
     # Infos utilisateur courant
@@ -1097,7 +1059,7 @@ def tinder_action(target_id, action):
     cursor = conn.cursor()
     
     try:
-        ensure_interaction_table(cursor)
+        ensure_project_tables(cursor)
 
         cursor.execute("SELECT id FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
         res = cursor.fetchone()
@@ -1135,7 +1097,7 @@ def tinder():
 
     conn = sqlite3.connect(DATABASE)
     cursor = conn.cursor()
-    ensure_interaction_table(cursor)
+    ensure_project_tables(cursor)
 
     my_email = session['email_utilisateur']
     cursor.execute("SELECT id, autorisations FROM utilisateurs WHERE email = ?", (my_email,))
