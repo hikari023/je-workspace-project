@@ -123,7 +123,9 @@ def get_user_data_full_tuple(email):
     return None
 
 def ensure_project_tables(cursor):
-    """Create minimal tables required for project management if they do not exist."""
+    """ Vérifie que les tables sont bien présentes dans la BDD """
+
+    # Client
     cursor.execute(
         """--sql
         CREATE TABLE IF NOT EXISTS client (
@@ -135,6 +137,7 @@ def ensure_project_tables(cursor):
         """
     )
 
+    # Jalons
     cursor.execute(
         """--sql
         CREATE TABLE IF NOT EXISTS jalon (
@@ -146,6 +149,23 @@ def ensure_project_tables(cursor):
         """
     )
 
+    # Utilisateurs
+    cursor.execute(
+        """--sql
+        CREATE TABLE IF NOT EXISTS utilisateurs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            nom TEXT NOT NULL,
+            email TEXT NOT NULL UNIQUE,
+            password TEXT NOT NULL,
+            tags TEXT,
+            autorisations INTEGER DEFAULT 1,
+            valide INTEGER DEFAULT 0,
+            avatar TEXT 
+        )
+        """
+    )
+
+    # Commandes
     cursor.execute(
         """--sql
         CREATE TABLE IF NOT EXISTS commandes (
@@ -166,21 +186,9 @@ def ensure_project_tables(cursor):
         """
     )
     
+    # Interactions
     cursor.execute(
-            """--sql
-            CREATE TABLE IF NOT EXISTS utilisateurs (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                nom TEXT NOT NULL,
-                email TEXT NOT NULL UNIQUE,
-                password TEXT NOT NULL,
-                tags TEXT,
-                autorisations INTEGER DEFAULT 1,
-                valide INTEGER DEFAULT 0
-            )
-            """
-        )
-    
-    cursor.execute("""--sql
+        """--sql
         CREATE TABLE IF NOT EXISTS interactions (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             swiper_id INTEGER,
@@ -189,12 +197,43 @@ def ensure_project_tables(cursor):
             action TEXT,
             target_type TEXT,
             timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
-            UNIQUE(swiper_id, target_id, project_id)
+            UNIQUE(swiper_id, target_id, project_id),
             FOREIGN KEY (swiper_id) REFERENCES utilisateurs(id),
             FOREIGN KEY (target_id) REFERENCES utilisateurs(id),
-            FOREIGN KEY (project_id) REFERENCES commandes(id))"""
-            )
+            FOREIGN KEY (project_id) REFERENCES commandes(id)
+        )
+        """
+    )
+    # Messages
+    cursor.execute(
+        """--sql
+        CREATE TABLE IF NOT EXISTS messages (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            sender_id INTEGER NOT NULL,
+            receiver_id INTEGER NOT NULL,
+            content TEXT NOT NULL,
+            timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+            is_read BOOLEAN DEFAULT 0,
+            FOREIGN KEY (sender_id) REFERENCES utilisateurs(id),
+            FOREIGN KEY (receiver_id) REFERENCES utilisateurs(id)
+        )
+        """
+    )
 
+    # Documents
+    cursor.execute(
+        """--sql
+        CREATE TABLE IF NOT EXISTS documents (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER,
+            nom TEXT NOT NULL,
+            chemin TEXT NOT NULL,
+            date_upload DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES utilisateurs(id)
+        )
+        """
+    )
+    
 
 # =============================
 # PAGE D'ACCUEIL
