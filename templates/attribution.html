@@ -1,0 +1,168 @@
+{% extends "base_dash.html" %}
+
+{% block content %}
+<div class="settings-container">
+    <div class="page-header">
+        <h1>👥 Attribution des Intervenants</h1>
+    </div>
+
+    <div class="settings-card" style="margin-bottom: 20px; padding: 15px;">
+        <form method="GET" action="{{ url_for('attribution') }}" style="display: flex; gap: 15px; flex-wrap: wrap; align-items: flex-end;">
+            
+            <div style="flex: 1; min-width: 200px;">
+                <label style="font-size: 12px; font-weight: bold; display: block; margin-bottom: 5px;">Rechercher un projet</label>
+                <div class="gsite-search" style="border: 1px solid #d1d5db; background: #fff; color: #374151; width: 100%; box-sizing: border-box;">
+                    <input type="text" name="q" value="{{ current_search }}" placeholder="Nom du projet..." style="color: #374151; font-weight: normal; width: 100%;">
+                    {% if current_search %}
+                        <a href="{{ url_for('attribution') }}" style="text-decoration: none; color: #9ca3af; margin-left: 5px;">✕</a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div style="min-width: 150px;">
+                <label style="font-size: 12px; font-weight: bold; display: block; margin-bottom: 5px;">Filtrer par statut</label>
+                <select name="status" class="form-input" style="padding: 8px; height: 42px;" onchange="this.form.submit()">
+                    <option value="">Tous les statuts</option>
+                    <option value="waiting" {% if current_status == 'waiting' %}selected{% endif %}>En attente</option>
+                    <option value="nego" {% if current_status == 'nego' %}selected{% endif %}>Négociation</option>
+                    <option value="won" {% if current_status == 'won' %}selected{% endif %}>Validé</option>
+                    <option value="draft" {% if current_status == 'draft' %}selected{% endif %}>Brouillon</option>
+                    <option value="finished" {% if current_status == 'finished' %}selected{% endif %}>Terminé</option>
+                </select>
+            </div>
+
+            <div>
+                <button type="submit" class="btn-primary" style="height: 42px; display: flex; align-items: center; gap: 5px;">
+                    <i class="fas fa-filter"></i> Filtrer
+                </button>
+            </div>
+        </form>
+    </div>
+
+    {% if not data %}
+        <div class="empty-state">
+            <div class="icon-box" style="margin: 0 auto 20px; background: #e0f2fe; color: #0284c7;">
+                <i class="fas fa-search"></i>
+            </div>
+            <h3>Aucun projet trouvé</h3>
+            <p>Essayez de modifier vos filtres de recherche.</p>
+            <a href="{{ url_for('attribution') }}" class="btn-secondary" style="margin-top: 10px; display: inline-block;">Réinitialiser</a>
+        </div>
+    {% else %}
+
+        <div class="settings-grid" style="grid-template-columns: 1fr;">
+            
+            {% for item in data %}
+            <div class="settings-card">
+                <div class="section-heading" style="border-bottom: 1px solid #e5e7eb; padding-bottom: 15px; margin-bottom: 0; display: flex; justify-content: space-between; align-items: flex-end;">
+                    
+                    <div style="display: flex; flex-direction: column; gap: 4px;">
+                        
+                        <span class="col-eyebrow" style="color: #22c55e; font-size: 0.75rem; line-height: 1;">Projet #{{ item.project_id }}</span>
+                        
+                        <div style="display: flex; align-items: center; gap: 12px;">
+                            <h3 style="margin: 0; padding: 0; line-height: 1; font-size: 1.1rem; display: flex; align-items: center;">
+                                {{ item.project_title }}
+                            </h3>
+                            
+                            {% set badge_base = "display: inline-flex; align-items: center; justify-content: center; height: 24px; padding: 0 10px; border-radius: 99px; font-size: 11px; font-weight: 700; border: 1px solid;" %}
+                            
+                            {% if item.status == 'waiting' %}
+                                <span style="{{ badge_base }} background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe;">En attente</span>
+                            {% elif item.status == 'nego' %}
+                                <span style="{{ badge_base }} background: #fff7ed; color: #c2410c; border-color: #fed7aa;">Négociation</span>
+                            {% elif item.status == 'won' %}
+                                <span style="{{ badge_base }} background: #f0fdf4; color: #15803d; border-color: #bbf7d0;">Validé</span>
+                            {% elif item.status == 'draft' %}
+                                <span style="{{ badge_base }} background: #f3f4f6; color: #4b5563; border-color: #e5e7eb;">Brouillon</span>
+                            {% elif item.status == 'finished' %}
+                                <span style="{{ badge_base }} background: #1f2937; color: #f9fafb; border-color: #374151;">Terminé</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div style="font-size: 0.85em; color: #6b7280; font-weight: 500;">
+                        {{ item.candidates|length }} candidat(s)
+                    </div>
+                </div>
+                <div class="gsite-table-card" style="box-shadow: none; border: 1px solid #f3f4f6; border-top: none; max-height: 350px; overflow-y: auto;">
+                    <table class="gsite-table" style="width: 100%;">
+                        <thead style="position: sticky; top: 0; background: #f9fafb; z-index: 1;">
+                            <tr>
+                                <th>Candidat</th>
+                                <th>Compétences</th>
+                                <th>Avis Client</th>
+                                <th style="text-align: right;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for candidate in item.candidates %}
+                            <tr style="background: {% if candidate.is_assigned %}#f0fdf4{% endif %};">
+                                <td>
+                                    <div style="display: flex; align-items: center; gap: 10px;">
+                                        <img src="{{ candidate.avatar }}" class="avatar-small" alt="Avatar">
+                                        <div>
+                                            <div style="font-weight: 600;">{{ candidate.nom }}</div>
+                                            <div style="font-size: 12px; color: #6b7280;">{{ candidate.email }}</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div style="display: flex; gap: 5px; flex-wrap: wrap;">
+                                        {% for tag in candidate.tags.split(',')[:2] %}
+                                            {% if tag %}
+                                            <span class="badge" style="background: #f3f4f6; color: #4b5563; border: 1px solid #e5e7eb; font-size: 0.75em;">
+                                                {{ tag.strip() }}
+                                            </span>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                </td>
+                                <td>
+                                    {% if candidate.action == 'LIKE' %}
+                                        <span class="badge" style="background: #dcfce7; color: #166534; border: 1px solid #bbf7d0;">
+                                            ❤️ COUP DE CŒUR
+                                        </span>
+                                        <div style="font-size: 11px; color: #4b5563; margin-top: 4px;">
+                                            par <strong>{{ candidate.client_nom }}</strong>
+                                        </div>
+                                    {% elif candidate.action == 'PASS' %}
+                                        <span class="badge" style="background: #fee2e2; color: #991b1b; border: 1px solid #fecaca;">
+                                            ❌ ÉCARTÉ
+                                        </span>
+                                        <div style="font-size: 11px; color: #4b5563; margin-top: 4px;">
+                                            par <strong>{{ candidate.client_nom }}</strong>
+                                        </div>
+                                    {% else %}
+                                        <span class="badge" style="background: #f3f4f6; color: #6b7280; border: 1px solid #e5e7eb; font-style: italic;">
+                                            ⏳ En attente d'avis
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td style="text-align: right;">
+                                    {% if candidate.is_assigned %}
+                                        <span style="color: #22c55e; font-weight: bold; font-size: 0.85em;">
+                                            ✔ Dans l'équipe
+                                        </span>
+                                    {% else %}
+                                        <form method="POST" action="{{ url_for('attribution') }}">
+                                            <input type="hidden" name="project_id" value="{{ item.project_id }}">
+                                            <input type="hidden" name="candidate_email" value="{{ candidate.email }}">
+                                            <button type="submit" class="btn-primary" style="padding: 4px 10px; font-size: 0.8em;">
+                                                + Attribuer
+                                            </button>
+                                        </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            {% endfor %}
+
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
