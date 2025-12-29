@@ -4,11 +4,10 @@
 <div class="projects-container client-projects">
     <div class="page-header">
         <div class="header-left">
-            <div class="eyebrow">Espace client</div>
+            <div class="eyebrow">Espace Projet</div>
             <h1>Vos demandes de projet</h1>
             <p class="muted">Formulez de nouvelles demandes, suivez vos statuts et identifiez rapidement les tags à prioriser.</p>
         </div>
-        <a class="btn-primary" href="#request-form">+ Nouvelle demande</a>
     </div>
 
     <div class="client-projects-grid">
@@ -126,45 +125,6 @@
                 {% endif %}
             </div>
         </section>
-    </div>
-
-    <div class="status-board">
-        {% for key, data in status_map.items() %}
-        <div class="status-column">
-            <div class="column-header">
-                <div>
-                    <span class="col-eyebrow">{{ data.label }}</span>
-                    <h3>{{ status_board[key]|length }} demande{{ 's' if status_board[key]|length > 1 else '' }}</h3>
-                </div>
-                <span class="status-dot {{ data.color }}"></span>
-            </div>
-
-            {% if status_board[key] %}
-                {% for card in status_board[key] %}
-                <article class="status-card">
-                    <div class="card-top">
-                        <span class="status-badge {{ data.color }}">{{ data.label }}</span>
-                        {% if card.date_fin %}<span class="duedate">Échéance : {{ card.date_fin }}</span>{% endif %}
-                    </div>
-                    <h4>{{ card.titre }}</h4>
-                    {% if card.description %}
-                        <p class="muted">{{ card.description }}</p>
-                    {% endif %}
-                    <div class="tag-row">
-                        {% for tag in card.tags %}
-                            <span class="tag">{{ tag }}</span>
-                        {% else %}
-                            <span class="tag muted-tag">Sans tag</span>
-                        {% endfor %}
-                    </div>
-                    <a class="mini-link" href="{{ url_for('projects', p=card.id) }}">Voir la fiche →</a>
-                </article>
-                {% endfor %}
-            {% else %}
-                <div class="empty-col">Aucune demande dans cette colonne pour le moment.</div>
-            {% endif %}
-        </div>
-        {% endfor %}
     </div>
 </div>
 {% endblock %}

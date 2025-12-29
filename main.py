@@ -374,14 +374,12 @@ def dashboard():
     opportunities = 0
     unread_messages = 0
 
-    # --- 1. CALCUL DES STATS ---
+    # --- STATS ---
     
     if my_auth == 1: # Intervenant
-        # Projets où je suis assigné (Projets actifs)
         cursor.execute("SELECT * FROM commandes WHERE intervenants LIKE ?", (f"%{user['email']}%",))
         projects = cursor.fetchall()
 
-        # Opportunités (Matching)
         my_tags = set([t.strip().lower() for t in (user['tags'] or "").split(',') if t.strip()])
         cursor.execute("SELECT tags_intervenants FROM commandes WHERE status = 'waiting'")
         all_pending = cursor.fetchall()
@@ -392,7 +390,6 @@ def dashboard():
                 opportunities += 1
 
     elif my_auth == 2: # CDP
-        # Projets que je gère
         cursor.execute("SELECT * FROM commandes WHERE id_cdp = ?", (my_id,))
         projects = cursor.fetchall()
 
@@ -406,7 +403,7 @@ def dashboard():
         cursor.execute("SELECT COUNT(*) FROM commandes WHERE status = 'waiting'")
         waiting_projects = cursor.fetchone()[0]
 
-    # --- 2. MESSAGES ---
+    # --- MESSAGES ---
     try:
         cursor.execute("""
             SELECT COUNT(*) FROM messages 
@@ -418,22 +415,19 @@ def dashboard():
 
     conn.close()
 
-    # --- 3. PRÉPARATION DES DONNÉES POUR LE TEMPLATE ---
-    
-    # On crée l'objet 'stats' attendu par dashboard.html
+    # --- DONNÉES POUR LE TEMPLATE ---
     stats_data = {
         'projets_actifs': len(projects),
         'matchs_potentiels': opportunities if my_auth == 1 else waiting_projects,
         'messages_non_lus': unread_messages
     }
 
-    # ATTENTION ICI : On appelle bien 'dashboard.html' et non 'base_dash.html'
     return render_template('dashboard.html',
                            active_page='dashboard',
-                           user=user,            # Pour l'avatar dans la nav
-                           user_name=user['nom'], # Pour le titre "Bon retour..."
-                           my_auth=my_auth,       # Pour les conditions d'affichage
-                           stats=stats_data       # L'objet contenant les chiffres
+                           user=user,
+                           user_name=user['nom'],
+                           my_auth=my_auth,
+                           stats=stats_data
                            )
 
 @app.route('/projets', methods=["GET", "POST"])
@@ -873,65 +867,112 @@ def proposals():
     cursor.execute("SELECT id, autorisations FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
     user_data = cursor.fetchone()
 
+    if not user_data:
+        conn.close()
+        return redirect(url_for('login'))
+
     user_id = user_data[0]
     user_role = user_data[1]
 
-    is_client = (user_role > 1)
+    # SÉCURITÉ
+    if user_role != 3:
+        conn.close()
+        flash("Accès réservé aux administrateurs.", "danger")
+        return redirect(url_for('dashboard'))
 
-    # recup les commandes + status
-    query = """
+    is_client = True 
+
+    query = """--sql
         SELECT 
             c.id, 
             c.objets, 
             c.tags_intervenants, 
             cl.nom_complet,
             c.date_fin,
-            c.status
+            c.status,
+            c.description
         FROM commandes c
-        JOIN client cl ON c.id_client = cl.id
-        WHERE c.id_cdp = ?
+        LEFT JOIN client cl ON c.id_client = cl.id
     """
-    cursor.execute(query, (user_id,))
+    cursor.execute(query)
+    
     raw_data = cursor.fetchall()
     conn.close()
 
+    columns_config = {
+        1: {'label': 'Brouillons', 'color': 'gray'},
+        2: {'label': 'En attente', 'color': 'blue'},
+        3: {'label': 'En cours', 'color': 'orange'},
+        4: {'label': 'Terminés', 'color': 'green'}
+    }
+
     kanban_board = {1: [], 2: [], 3: [], 4: []}
 
-    # row = (id, objets, tags, nom_client, date_fin, status)
     for row in raw_data:
-        
         tags_str = row[2] if row[2] else ""
         tags_list = tags_str.split(',') if tags_str else []
         
-        status_db = row[5].lower() if row[5] else "brouillon"
+        status_db = (row[5] or "draft").lower()
         
-        col_index = 1 # Par défaut : draft
+        col_index = 1
+        if "won" in status_db or "valid" in status_db: col_index = 4
+        elif "nego" in status_db: col_index = 3
+        elif "waiting" in status_db: col_index = 2
         
-        if "won" in status_db:
-            col_index = 4
-        elif "nego" in status_db:
-            col_index = 3
-        elif "waiting" in status_db:
-            col_index = 2
-        
-        # Pour le prix pour l'instant c'est po fé
-        prix = "0 €"
+        nom_client = row[3] if row[3] else "Client Inconnu"
+        description = row[6] if row[6] else ""
 
         card = {
             'id': row[0],
             'titre': row[1],
-            'client': row[3],
+            'client': nom_client,
             'tags': tags_list,
-            'prix': prix,
-            'initiale': row[3][0].upper() if row[3] else '?',
-            'date_fin': row[4]
+            'date_fin': row[4],
+            'description': description
         }
 
         kanban_board[col_index].append(card)
 
     return render_template('proposals.html', 
                            active_page='proposals', 
-                           board=kanban_board, is_client=is_client)
+                           board=kanban_board, 
+                           columns_config=columns_config,
+                           is_client=is_client)
+
+@app.route('/api/update_project_status', methods=['POST'])
+def update_project_status():
+    if 'email_utilisateur' not in session:
+        return jsonify({'success': False, 'message': 'Non connecté'}), 401
+
+    data = request.get_json()
+    project_id = data.get('project_id')
+    new_status = data.get('new_status')
+
+    if not project_id or not new_status:
+        return jsonify({'success': False, 'message': 'Données manquantes'}), 400
+
+    conn = sqlite3.connect(DATABASE)
+    cursor = conn.cursor()
+
+    # Vérification des droits
+    user_email = session['email_utilisateur']
+    cursor.execute("SELECT id, autorisations FROM utilisateurs WHERE email = ?", (user_email,))
+    user = cursor.fetchone()
+    
+    # Sécurité : On vérifie si l'utilisateur a le droit de toucher à ce projet
+    allowed = False
+    if user[1] == 3:
+        allowed = True
+    
+    if allowed:
+        cursor.execute("UPDATE commandes SET status = ? WHERE id = ?", (new_status, project_id))
+        conn.commit()
+        conn.close()
+        return jsonify({'success': True})
+    else:
+        conn.close()
+        return jsonify({'success': False, 'message': 'Permission refusée'}), 403
+
 
 @app.route('/chat', methods=['GET', 'POST'])
 def chat():
