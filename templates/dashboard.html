@@ -52,7 +52,7 @@
     
     <div class="actions-grid">
         
-        {% if session.get('autorisations') == 2 %}
+        {% if current_user.autorisations == 2 %}
         <a href="{{ url_for('tinder') }}" class="action-card tinder-style">
             <div class="icon-box">🔥</div>
             <div class="action-info">

@@ -1,29 +1,59 @@
-from flask import Flask, request, render_template, redirect, url_for, session, flash, jsonify, abort, send_file
-from collections import Counter
+from flask             import Flask, request, render_template, redirect, url_for, flash, jsonify, abort, send_file
+from flask_login       import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
+from collections       import Counter
+from datetime          import datetime, date
+from urllib.parse      import urlencode
+from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.utils    import secure_filename
 import csv
 import os
 import sqlite3
 import hashlib
-from datetime import datetime, date
-from urllib.parse import urlencode
-from werkzeug.security import generate_password_hash, check_password_hash
-from werkzeug.utils import secure_filename
 import io
 
-DATABASE = 'static/dk_bdd.db'
-UPLOAD_FOLDER = 'static/img'
+DATABASE           = 'static/dk_bdd.db'
+UPLOAD_FOLDER      = 'static/img'
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif'}
-MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 Mo
-UPLOAD_FOLDER = 'static/uploads/documents'
+MAX_FILE_SIZE      = 5 * 1024 * 1024  # 5 Mo
+UPLOAD_FOLDER      = 'static/uploads/documents'
 
-app = Flask(__name__)
+app            = Flask(__name__)
 app.secret_key = "9f6f6bf0b2ff2c66ecfecce096f363dae01313d84891368c423687155451b778"
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 
+login_manager = LoginManager()
+login_manager.init_app(app)
+login_manager.login_view = 'login'
+login_manager.login_message = "Veuillez vous connecter pour accéder à cette page."
+login_manager.login_message_category = "danger"
 
 # =============================
 # FONCTIONS UTILITAIRES
 # =============================
+class User(UserMixin):
+    def __init__(self, id, nom, email, autorisations, tags):
+        self.id = str(id)
+        self.nom = nom
+        self.email = email
+        self.autorisations = autorisations
+        self.tags = tags
+        self.gravatar_url = get_avatar(email)
+        self.devise = "eur"
+        self.langue = "fr"
+
+
+@login_manager.user_loader
+def load_user(user_id):
+    conn = sqlite3.connect(DATABASE)
+    cursor = conn.cursor()
+    cursor.execute("SELECT id, nom, email, autorisations, tags FROM utilisateurs WHERE id = ?", (user_id,))
+    row = cursor.fetchone()
+    conn.close()
+    
+    if row:
+        return User(id=row[0], nom=row[1], email=row[2], autorisations=row[3], tags=row[4])
+    return None
+
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
@@ -240,18 +270,17 @@ def ensure_project_tables(cursor):
 # =============================
 @app.route("/")
 def index():
-    # Si l'utilisateur n'est pas connecté, redirection automatique
-    if "email_utilisateur" not in session:
-        return redirect(url_for("welcome"))
-    return redirect(url_for("dashboard"))
+    if current_user.is_authenticated:
+        return redirect(url_for("dashboard"))
 
+    return redirect(url_for("welcome"))
 
 # =============================
 # PAGE WELCOME (si pas de session)
 # =============================
 @app.route("/welcome")
 def welcome():
-    if "email_utilisateur" in session:
+    if current_user.is_authenticated:
         return redirect(url_for("index"))
     return render_template("welcome.html")
 
@@ -270,20 +299,26 @@ def login():
         cursor = conn.cursor()
         
         cursor.execute("SELECT * FROM utilisateurs WHERE email = ?", (email,))
-        user = cursor.fetchone()
+        user_db = cursor.fetchone()
         conn.close()
 
-        if user and check_password_hash(user['password'], mdp):
+        if user_db and check_password_hash(user_db['password'], mdp):
             
-            if user['valide'] == 0:
-                error = "Votre compte est en attente de validation par un administrateur."
+            if user_db['valide'] == 0:
+                error = "Votre compte est en attente de validation."
                 return render_template("login.html", error=error)
-            session["autorisations"] = user['autorisations']
-            session["email_utilisateur"] = user['email']
-            session["nom_utilisateur"] = user['nom'] 
-            session["gravatar_url"] = get_avatar(email)
-            session["devise"] = "eur"
-            session["langue"] = "fr"
+
+            # Création de l'utilisateur
+            user_obj = User(
+                id=user_db['id'],
+                nom=user_db['nom'],
+                email=user_db['email'],
+                autorisations=user_db['autorisations'],
+                tags=user_db['tags']
+            )
+
+            login_user(user_obj)
+            flash("Connexion réussie !", "success")
             return redirect(url_for("index"))
         
         else:
@@ -342,8 +377,10 @@ def register():
 # DÉCONNEXION
 # =============================
 @app.route("/logout")
+@login_required
 def logout():
-    session.clear()
+    logout_user()
+    flash("Vous avez été déconnecté.", "info")
     return redirect(url_for("login"))
 
 # =============================
@@ -351,25 +388,16 @@ def logout():
 # =============================
 @app.route('/')
 @app.route('/dashboard')
+@login_required
 def dashboard():
-    if 'email_utilisateur' not in session:
-        return redirect(url_for('login'))
 
     conn = sqlite3.connect(DATABASE)
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
 
-    # Infos utilisateur
-    cursor.execute("SELECT * FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
-    user = cursor.fetchone()
 
-    if not user:
-        conn.close()
-        session.clear()
-        return redirect(url_for('login'))
-
-    my_id = user['id']
-    my_auth = user['autorisations']
+    my_id = current_user.id
+    my_auth = current_user.autorisations
     
     # Initialisation des variables
     projects = []
@@ -380,10 +408,10 @@ def dashboard():
     # --- STATS ---
     
     if my_auth == 1: # Intervenant
-        cursor.execute("SELECT * FROM commandes WHERE intervenants LIKE ?", (f"%{user['email']}%",))
+        cursor.execute("SELECT * FROM commandes WHERE intervenants LIKE ?", (f"%{current_user.email}%",))
         projects = cursor.fetchall()
 
-        my_tags = set([t.strip().lower() for t in (user['tags'] or "").split(',') if t.strip()])
+        my_tags = set([t.strip().lower() for t in (current_user.tags or "").split(',') if t.strip()])
         cursor.execute("SELECT tags_intervenants FROM commandes WHERE status = 'waiting'")
         all_pending = cursor.fetchall()
         
@@ -427,39 +455,20 @@ def dashboard():
 
     return render_template('dashboard.html',
                            active_page='dashboard',
-                           user=user,
-                           user_name=user['nom'],
+                           user_name=current_user.nom,
                            my_auth=my_auth,
                            stats=stats_data
                            )
 
 @app.route('/projets', methods=["GET", "POST"])
+@login_required
 def projects():
-    # Securite: on doit etre connecte
-    if 'email_utilisateur' not in session:
-        return redirect(url_for('login'))
 
     conn = sqlite3.connect(DATABASE)
     cursor = conn.cursor()
     ensure_project_tables(cursor)
 
-    # Infos utilisateur courant
-    cursor.execute(
-        "SELECT id, autorisations, nom, email FROM utilisateurs WHERE email = ?",
-        (session['email_utilisateur'],),
-    )
-    user_data = cursor.fetchone()
-    if not user_data:
-        conn.close()
-        return redirect(url_for('login'))
-
-    user_id, raw_role, user_name, user_email = user_data
-    try:
-        user_role = int(raw_role)
-    except (TypeError, ValueError):
-        user_role = 2 if str(raw_role).lower() == "client" else 0
-
-    is_admin = (user_role == 3)
+    is_admin = (current_user.autorisations == 3)
 
     project_id = request.args.get('p')
     if project_id:
@@ -482,13 +491,13 @@ def projects():
             flash("Projet introuvable.", "danger")
             return redirect(url_for('projects'))
 
-        cdp_email_found = access_row[0]
+        cdp_email_found     = access_row[0]
         access_intervenants = parse_list_field(access_row[1])
-        client_email_found = access_row[2]
+        client_email_found  = access_row[2]
 
-        is_cdp_access = (user_email == cdp_email_found)
-        is_intervenant_access = (user_email in access_intervenants)
-        is_client_access = (user_email == client_email_found)
+        is_cdp_access = (current_user.email == cdp_email_found)
+        is_intervenant_access = (current_user.email in access_intervenants)
+        is_client_access = (current_user.email == client_email_found)
 
         if (not is_admin) and (not is_client_access) and (not is_cdp_access) and (not is_intervenant_access):
             conn.close()
@@ -500,13 +509,13 @@ def projects():
             form_data = request.form
             action = (form_data.get("action") or "edit_project").strip()
 
-            titre = (form_data.get("titre") or "").strip()
+            titre       = (form_data.get("titre") or "").strip()
             description = (form_data.get("description") or "").strip()
-            date_fin = (form_data.get("date_fin") or "").strip() or None
-            status = (form_data.get("status") or "draft").strip().lower()
-            tags_input = form_data.get("tags") or ""
-            tags_list = [t.strip() for t in tags_input.split(',') if t.strip()]
-            tags_value = ",".join(tags_list)
+            date_fin    = (form_data.get("date_fin") or "").strip() or None
+            status      = (form_data.get("status") or "draft").strip().lower()
+            tags_input  = form_data.get("tags") or ""
+            tags_list   = [t.strip() for t in tags_input.split(',') if t.strip()]
+            tags_value  = ",".join(tags_list)
 
             # Mise a jour planning (CDP ou Admin uniquement)
             if action == "planning":
@@ -592,13 +601,6 @@ def projects():
                 for j in jalons_list
             )
 
-            status_map = {
-                "draft": "Brouillon",
-                "waiting": "En attente",
-                "nego": "Négociation",
-                "won": "Validé",
-            }
-            status_key = (row[4] or "draft").lower()
             status_label = status_map.get(status_key, row[4] or "Brouillon")
 
             project_data = {
@@ -621,13 +623,12 @@ def projects():
                     'email': row[11],
                 }
             }
-            is_cdp = (user_email == project_data['cdp_email'])
+            is_cdp = (current_user.email == project_data['cdp_email'])
             conn.close()
             return render_template(
                 'project_frame.html',
                 active_page='projects',
                 p=project_data,
-                status_map=status_map,
                 is_admin=is_admin,
                 is_cdp=is_cdp,
             )
@@ -806,7 +807,7 @@ def projects():
         ORDER BY c.date_fin ASC
     """
 
-    cursor.execute(query, (user_id, f"%,{user_email},%"))
+    cursor.execute(query, (current_user.id, f"%,{current_user.email},%"))
     projets_db = cursor.fetchall()
     conn.close()
 
@@ -858,22 +859,12 @@ def projects():
 
 
 @app.route('/propositions')
+@login_required
 def proposals():
-    if 'email_utilisateur' not in session:
-        return redirect(url_for('login'))
 
     conn = sqlite3.connect(DATABASE)
     cursor = conn.cursor()
-
-    cursor.execute("SELECT id, autorisations FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
-    user_data = cursor.fetchone()
-
-    if not user_data:
-        conn.close()
-        return redirect(url_for('login'))
-
-    user_id = user_data[0]
-    user_role = user_data[1]
+    user_role = current_user.autorisations
 
     # SÉCURITÉ
     if user_role != 3:
@@ -941,11 +932,10 @@ def proposals():
                            is_client=is_client)
 
 @app.route('/api/update_project_status', methods=['POST'])
+@login_required
 def update_project_status():
-    if 'email_utilisateur' not in session:
-        return jsonify({'success': False, 'message': 'Non connecté'}), 401
 
-    data = request.get_json()
+    data       = request.get_json()
     project_id = data.get('project_id')
     new_status = data.get('new_status')
 
@@ -954,18 +944,9 @@ def update_project_status():
 
     conn = sqlite3.connect(DATABASE)
     cursor = conn.cursor()
-
-    # Vérification des droits
-    user_email = session['email_utilisateur']
-    cursor.execute("SELECT id, autorisations FROM utilisateurs WHERE email = ?", (user_email,))
-    user = cursor.fetchone()
     
     # Sécurité : On vérifie si l'utilisateur a le droit de toucher à ce projet
-    allowed = False
-    if user[1] == 3:
-        allowed = True
-    
-    if allowed:
+    if current_user.autorisations == 3:
         cursor.execute("UPDATE commandes SET status = ? WHERE id = ?", (new_status, project_id))
         conn.commit()
         conn.close()
@@ -976,17 +957,14 @@ def update_project_status():
 
 
 @app.route('/chat', methods=['GET', 'POST'])
+@login_required
 def chat():
-    if 'email_utilisateur' not in session:
-        return redirect(url_for('login'))
 
     conn = sqlite3.connect(DATABASE)
     cursor = conn.cursor()
     
-    cursor.execute("SELECT id, autorisations FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
-    user_data = cursor.fetchone()
-    my_id     = user_data[0]
-    my_auth   = user_data[1]
+    my_id     = current_user.id
+    my_auth   = current_user.autorisations
 
     if my_auth == 1:
         query_contacts = "SELECT id, nom FROM utilisateurs WHERE autorisations > 1 AND id != ?"
@@ -1082,9 +1060,8 @@ def chat():
                            selected_id=other_user_id)
 
 @app.route('/tinder/action/<int:target_id>/<action>', methods=['POST'])
+@login_required
 def tinder_action(target_id, action):
-    if 'email_utilisateur' not in session:
-        return jsonify({'success': False, 'message': 'Non authentifié'}), 401
 
     data = request.get_json()
     project_id = data.get('project_id')
@@ -1099,13 +1076,8 @@ def tinder_action(target_id, action):
     
     try:
         ensure_project_tables(cursor)
-
-        cursor.execute("SELECT id FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
-        res = cursor.fetchone()
-        if not res:
-            return jsonify({'success': False, 'message': 'Utilisateur introuvable'}), 404
+        my_id = current_user.id
         
-        my_id = res[0]
         cursor.execute("""--sql
             INSERT INTO interactions (swiper_id, target_id, project_id, action, target_type)
             VALUES (?, ?, ?, ?, 'USER')
@@ -1124,10 +1096,9 @@ def tinder_action(target_id, action):
         conn.close()
 
 @app.route('/tinder')
+@login_required
 def tinder():
-    if 'email_utilisateur' not in session:
-        return redirect(url_for('login'))
-
+    
     project_id = request.args.get('p')
     
     if not project_id:
@@ -1138,10 +1109,7 @@ def tinder():
     cursor = conn.cursor()
     ensure_project_tables(cursor)
 
-    my_email = session['email_utilisateur']
-    cursor.execute("SELECT id, autorisations FROM utilisateurs WHERE email = ?", (my_email,))
-    user_data = cursor.fetchone()
-    my_id = user_data[0]
+    my_id = current_user.id
     
     cursor.execute("SELECT objets, tags_intervenants FROM commandes WHERE id = ?", (project_id,))
     project_data = cursor.fetchone()
@@ -1157,7 +1125,7 @@ def tinder():
     candidates = []
 
     query_users = """--sql
-        SELECT id, nom, tags FROM utilisateurs 
+        SELECT id, nom, tags, bio FROM utilisateurs 
         WHERE autorisations = 1
           AND id NOT IN (
               SELECT target_id FROM interactions 
@@ -1168,7 +1136,7 @@ def tinder():
     users = cursor.fetchall()
 
     for u in users:
-        u_id, u_nom, u_tags = u
+        u_id, u_nom, u_tags, u_bio = u
         
         u_tags_str = u_tags if u_tags else ""
         u_tags_set = set([k.strip().lower() for k in u_tags_str.split(',') if k.strip()])
@@ -1182,7 +1150,7 @@ def tinder():
             'id': u_id,
             'nom': u_nom,
             'role': "Intervenant",
-            'description': "Pas de bio renseignée.", # TODO en vra ça peut aussi être un truc à rajouter
+            'description': u_bio if u_bio else "Pas de bio renseignée.",
             'taux_match': match_score,
             'initiales': u_nom[:2].upper() if u_nom else "?",
             'tags': list(u_tags_set)
@@ -1203,12 +1171,11 @@ def tinder():
 
 
 
-@app.route('/gestion_site', methods=['GET', 'POST']) 
+@app.route('/gestion_site', methods=['GET', 'POST'])
+@login_required
 def gestion_site():
-    if 'email_utilisateur' not in session:
-        return redirect(url_for('login'))
-
-    auth_level = session.get("autorisations")
+    
+    auth_level = current_user.autorisations
     if auth_level is None or int(auth_level) != 3:
        abort(403)
     is_error = False # ? bool pour déclencher une erreur (ex avec ajout)
@@ -1347,9 +1314,8 @@ def gestion_site():
 
 
 @app.route('/settings', methods=['GET', 'POST'])
+@login_required
 def settings():
-    if 'email_utilisateur' not in session:
-        return redirect(url_for('login'))
 
     conn = sqlite3.connect(DATABASE)
     cursor = conn.cursor()
@@ -1390,9 +1356,7 @@ def settings():
                         flash("Erreur : L'image dépasse 5 Mo.", "danger")
                     elif allowed_file(file.filename):
                         ext = file.filename.rsplit('.', 1)[1].lower()
-                        cursor.execute("SELECT id FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
-                        res_uid = cursor.fetchone()
-                        uid = res_uid[0] if res_uid else "unknown"
+                        uid = current_user.id if current_user.id else "unknown"
                         
                         import time
                         filename = f"user_{uid}_{int(time.time())}.{ext}"
@@ -1411,20 +1375,20 @@ def settings():
 
             if nouveau_mdp:
                 query += ", password = ?"
-                params.append(nouveau_mdp)
+                params.append(generate_password_hash(nouveau_mdp))
             
             if avatar_filename:
                 query += ", avatar = ?"
                 params.append(avatar_filename)
 
             query += " WHERE email = ?"
-            params.append(session['email_utilisateur'])
+            params.append(current_user.email)
             
             cursor.execute(query, tuple(params))
             conn.commit()
 
-            session['email_utilisateur'] = email
-            session['nom_utilisateur'] = nom
+            current_user.email = email
+            current_user.nom   = nom
             
             flash("Profil mis à jour !", "success")
             return redirect(url_for('compte'))
@@ -1438,7 +1402,7 @@ def settings():
         return redirect(url_for('settings'))
 
     # --- AFFICHAGE (GET) ---
-    user = get_user_data_full_tuple(session['email_utilisateur'])
+    user = get_user_data_full_tuple(current_user.email)
     
     if user:
         utilisateur_liste = list(user)
@@ -1450,33 +1414,24 @@ def settings():
     return redirect(url_for('login'))
 
 @app.route("/compte")
+@login_required
 def compte():
-    if "email_utilisateur" not in session:
-        return redirect(url_for("login"))
     
     conn = sqlite3.connect(DATABASE)
     conn.row_factory = sqlite3.Row 
     cursor = conn.cursor()
 
-    cursor.execute("SELECT id, autorisations, email FROM utilisateurs WHERE email = ?", (session["email_utilisateur"],))
-    me = cursor.fetchone()
-    if not me:
-        conn.close()
-        session.pop("email_utilisateur", None)
-        return redirect(url_for("login"))
-
-    my_id, my_auth, my_email = me
     target_id_param = request.args.get('id')
 
     if target_id_param:
         try:
             target_id = int(target_id_param)
         except ValueError:
-            target_id = my_id
+            target_id = current_user.id
     else:
-        target_id = my_id
+        target_id = current_user.id
     
-    can_view = (target_id == my_id)
+    can_view = (target_id == current_user.id)
 
     if not can_view:
         cursor.execute("SELECT autorisations FROM utilisateurs WHERE id = ?", (target_id,))
@@ -1485,9 +1440,9 @@ def compte():
         if res:
             target_auth = res["autorisations"]
             
-            if my_auth == 3:
+            if current_user.autorisations == 3:
                 can_view = True
-            elif my_auth == 2 and target_auth == 1:
+            elif current_user.autorisations == 2 and target_auth == 1:
                 can_view = True
             
         else:
@@ -1500,8 +1455,8 @@ def compte():
         flash("Vous n'avez pas la permission d'accéder à ce profil.", "danger")
         return redirect(url_for("compte"))
 
-    if target_id == my_id:
-        target_email = my_email
+    if target_id == current_user.id:
+        target_email = current_user.email
     else:
         cursor.execute("SELECT email FROM utilisateurs WHERE id = ?", (target_id,))
         target_email = cursor.fetchone()["email"]
@@ -1518,33 +1473,33 @@ def compte():
     documents = [] 
     
     aujourdhui = date.today().isoformat()
-    is_me = (target_id == my_id)
+    is_me = (target_id == current_user.id)
 
 
     if is_me:
-        cursor.execute("SELECT COUNT(*) FROM messages WHERE receiver_id = ? AND is_read = 0", (my_id,))
+        cursor.execute("SELECT COUNT(*) FROM messages WHERE receiver_id = ? AND is_read = 0", (current_user.id,))
         unread_count = cursor.fetchone()[0]
         
-        cursor.execute("SELECT * FROM documents WHERE user_id = ? ORDER BY date_upload DESC", (my_id,))
+        cursor.execute("SELECT * FROM documents WHERE user_id = ? ORDER BY date_upload DESC", (current_user.id,))
         documents = cursor.fetchall()
 
-        if my_auth == 2:
-            cursor.execute("SELECT * FROM commandes WHERE id_client = (SELECT id FROM client WHERE email = ?)", (my_email,))
+        if current_user.autorisations == 2:
+            cursor.execute("SELECT * FROM commandes WHERE id_client = (SELECT id FROM client WHERE email = ?)", (current_user.email,))
             projects_list = cursor.fetchall()
             
-            cursor.execute("SELECT COUNT(*) FROM commandes WHERE id_client = (SELECT id FROM client WHERE email = ?) AND status = 'waiting'", (my_email,))
+            cursor.execute("SELECT COUNT(*) FROM commandes WHERE id_client = (SELECT id FROM client WHERE email = ?) AND status = 'waiting'", (current_user.email,))
             waiting_count = cursor.fetchone()[0]
             
-            cursor.execute("SELECT COUNT(*) FROM commandes WHERE id_client = (SELECT id FROM client WHERE email = ?) AND status = 'won' AND date_fin < ?", (my_email, aujourdhui))
+            cursor.execute("SELECT COUNT(*) FROM commandes WHERE id_client = (SELECT id FROM client WHERE email = ?) AND status = 'won' AND date_fin < ?", (current_user.email, aujourdhui))
             overdue_count = cursor.fetchone()[0]
         else:
-            cursor.execute("SELECT * FROM commandes WHERE id_cdp = ?", (my_id,))
+            cursor.execute("SELECT * FROM commandes WHERE id_cdp = ?", (current_user.id,))
             projects_list = cursor.fetchall()
             
             cursor.execute("SELECT COUNT(*) FROM commandes WHERE id_cdp IS NULL AND status = 'waiting'")
             opp_count = cursor.fetchone()[0]
             
-            cursor.execute("SELECT COUNT(*) FROM commandes WHERE id_cdp = ? AND status = 'won' AND date_fin < ?", (my_id, aujourdhui))
+            cursor.execute("SELECT COUNT(*) FROM commandes WHERE id_cdp = ? AND status = 'won' AND date_fin < ?", (current_user.id, aujourdhui))
             overdue_count = cursor.fetchone()[0]
 
     else:
@@ -1567,22 +1522,14 @@ def compte():
     )
 
 @app.route('/intervenants')
+@login_required
 def intervenants():
-    # 1. Vérification connexion
-    if 'email_utilisateur' not in session:
-        return redirect(url_for('login'))
-
+    
     conn = sqlite3.connect(DATABASE)
     cursor = conn.cursor()
-    cursor.execute("SELECT id, autorisations FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
-    user_data = cursor.fetchone()
-    
-    if not user_data:
-        conn.close()
-        return redirect(url_for('login'))
 
-    my_id = user_data[0]
-    my_auth = user_data[1]
+    my_id = current_user.id
+    my_auth = current_user.email
 
     # 2. SÉCURITÉ STRICTE : Seulement Auth 2 (CDP)
     if my_auth != 2:
@@ -1662,10 +1609,9 @@ def intervenants():
                             projects=[], 
                             client_data=client_view_data)
 
-@app.route("/delete_account", methods=["POST"]) 
+@app.route("/delete_account", methods=["POST"])
+@login_required
 def delete_account():
-    if "email_utilisateur" not in session:
-        return redirect(url_for("login"))
     
     mot_verification = request.form.get("verification")
     
@@ -1673,16 +1619,13 @@ def delete_account():
         flash("La phrase de confirmation était incorrecte.", "error")
         return redirect(url_for("settings"))
 
-    # 3. Suppression
-    email = session["email_utilisateur"]
     try:
         conn = sqlite3.connect(DATABASE)
         cursor = conn.cursor()
-        cursor.execute("DELETE FROM utilisateurs WHERE email = ?", (email,))
+        cursor.execute("DELETE FROM utilisateurs WHERE email = ?", (current_user.email,))
         conn.commit()
         conn.close()
-
-        session.clear()
+        logout_user()
         return redirect(url_for("index"))
 
     except Exception as e:
@@ -1692,21 +1635,15 @@ def delete_account():
 import os
 
 @app.route("/upload_document", methods=["POST"])
+@login_required
 def upload_document():
-    if 'email_utilisateur' not in session: return redirect(url_for('login'))
     
     file = request.files.get('file')
     
     conn = sqlite3.connect(DATABASE)
     cursor = conn.cursor()
-    cursor.execute("SELECT id FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
-    res = cursor.fetchone()
-    
-    if not res:
-        conn.close()
-        return redirect(url_for('login'))
-        
-    user_id = res[0]
+
+    user_id = current_user.id
 
     if file and file.filename != '':
 
@@ -1736,22 +1673,14 @@ def upload_document():
     return redirect(url_for('compte', id=user_id))
 
 @app.route("/delete_document/<int:doc_id>")
+@login_required
 def delete_document(doc_id):
-    if 'email_utilisateur' not in session:
-        return redirect(url_for('login'))
 
     conn = sqlite3.connect(DATABASE)
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
-
-    cursor.execute("SELECT id FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
-    user = cursor.fetchone()
     
-    if not user:
-        conn.close()
-        return redirect(url_for('login'))
-    
-    current_user_id = user['id']
+    current_user_id = current_user.id
 
     cursor.execute("SELECT * FROM documents WHERE id = ?", (doc_id,))
     document = cursor.fetchone()
@@ -1777,25 +1706,18 @@ def delete_document(doc_id):
     return redirect(request.referrer)
 
 @app.route("/download_document/<int:doc_id>")
+@login_required
 def download_document(doc_id):
-
-    if 'email_utilisateur' not in session:
-        return redirect(url_for('login'))
-
+    
     conn = sqlite3.connect(DATABASE)
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()
-
     cursor.execute("SELECT * FROM documents WHERE id = ?", (doc_id,))
     document = cursor.fetchone()
-
-    cursor.execute("SELECT id, autorisations FROM utilisateurs WHERE email = ?", (session['email_utilisateur'],))
-    me = cursor.fetchone()
-
     conn.close()
 
-    if document and me:
-        if document['user_id'] == me['id'] or me['autorisations'] == 3:
+    if document and current_user.is_authenticated:
+        if document['user_id'] == current_user.id or current_user.autorisations == 3:
             
             full_path = os.path.join(app.config['UPLOAD_FOLDER'], document['chemin'])
 
@@ -1816,10 +1738,11 @@ def download_document(doc_id):
     return redirect(request.referrer)
 
 @app.route('/stats')
+@login_required
 def stats():
-    # ... (Début identique : sécurité et connexion BDD) ...
-    if 'email_utilisateur' not in session: return redirect(url_for('login'))
-    if session.get('autorisations') != 3: return redirect(url_for('dashboard'))
+
+    if current_user.autorisations != 3: 
+        return redirect(url_for('dashboard'))
 
     conn = sqlite3.connect(DATABASE)
     cursor = conn.cursor()
@@ -1900,11 +1823,11 @@ def stats():
     try:
         cursor.execute("SELECT action, COUNT(*) FROM interactions GROUP BY action")
         interactions_raw = cursor.fetchall()
-        interactions_stats = {'like': 0, 'dislike': 0}
+        interactions_stats = {'LIKE': 0, 'PASS': 0}
         for action, count in interactions_raw:
             interactions_stats[action] = count
     except:
-        interactions_stats = {'like': 0, 'dislike': 0}
+        interactions_stats = {'LIKE': 0, 'PASS': 0}
     
     conn.close()
 
@@ -1924,11 +1847,10 @@ def stats():
                            )
 
 @app.route('/attribution', methods=['GET', 'POST'])
+@login_required
 def attribution():
-    if 'email_utilisateur' not in session:
-        return redirect(url_for('login'))
 
-    auth_level = session.get("autorisations")
+    auth_level = current_user.autorisations
     if auth_level not in [2, 3]:
         flash("Accès non autorisé.", "danger")
         return redirect(url_for('dashboard'))

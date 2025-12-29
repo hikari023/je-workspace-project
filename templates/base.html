@@ -21,9 +21,9 @@
             </div>
 
             <div class="navbar-right">
-                {% if session.get('email_utilisateur') %}
+                {% if current_user.is_authenticated %}
                     <span class="navbar-user">
-                        Connecté : {{ session['email_utilisateur'] }}
+                        Connecté : {{ current_user.email_utilisateur }}
                     </span>
                     <a class="navbar-link" href="{{ url_for('logout') }}">Se déconnecter</a>
                 {% else %}

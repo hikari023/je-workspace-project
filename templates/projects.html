@@ -57,7 +57,7 @@
 
                 <div class="p-footer">
                     <div class="avatar-stack">
-                        <img src="{{ get_avatar(session['email_utilisateur']) }}" class="avatar-tiny" style="border: 2px solid #252526;">
+                        <img src="{{ current_user.gravatar_url }}" class="avatar-tiny" style="border: 2px solid #252526;">
                     </div>
                     
                     {% if project.percent == 100 %}
