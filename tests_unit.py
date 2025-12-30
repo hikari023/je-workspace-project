@@ -4,8 +4,7 @@ import os
 import sqlite3
 from datetime import date
 from flask_login import login_user
-
-from main import app, User, allowed_file, parse_list_field, parse_id_list, parse_jalons_text, MAX_FILE_SIZE
+from main import app, User, allowed_file, parse_list_field, parse_id_list, parse_jalons_text, MAX_FILE_SIZE,ensure_project_tables
 
 class SuiteTestsProspector(unittest.TestCase):
 
@@ -20,7 +19,7 @@ class SuiteTestsProspector(unittest.TestCase):
         # Base propre pour chaque test
         conn = sqlite3.connect(self.test_db)
         cursor = conn.cursor()
-        from main import ensure_project_tables
+        
         ensure_project_tables(cursor)
         conn.commit()
         conn.close()
