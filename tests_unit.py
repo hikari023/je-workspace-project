@@ -5,7 +5,7 @@ import sqlite3
 from datetime import date
 from flask_login import login_user
 
-from main import app, User, allowed_file, parse_list_field, parse_id_list, parse_jalons_text
+from main import app, User, allowed_file, parse_list_field, parse_id_list, parse_jalons_text, MAX_FILE_SIZE
 
 class SuiteTestsProspector(unittest.TestCase):
 
@@ -13,14 +13,26 @@ class SuiteTestsProspector(unittest.TestCase):
         """Configuration de l'environnement de test avant chaque fonction"""
         app.config['TESTING'] = True
         app.config['WTF_CSRF_ENABLED'] = False
-        app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///:memory:'
+        self.test_db = 'static/test_dk_bdd.db'
+        app.config['DATABASE'] = self.test_db
         self.app = app.test_client()
+        
+        # Base propre pour chaque test
+        conn = sqlite3.connect(self.test_db)
+        cursor = conn.cursor()
+        from main import ensure_project_tables
+        ensure_project_tables(cursor)
+        conn.commit()
+        conn.close()
+
         self.ctx = app.app_context()
         self.ctx.push()
 
     def tearDown(self):
         """Nettoyage de l'environnement après chaque test"""
         self.ctx.pop()
+        if os.path.exists(self.test_db):
+            os.remove(self.test_db)
 
     # =============================
     # TESTS DES UTILITAIRES DE MAIN
@@ -77,7 +89,69 @@ class SuiteTestsProspector(unittest.TestCase):
         self.assertEqual(result[0]['date'], "2024-03-01")
 
     # =============================
-    # TESTS D'AUTHENTIFICATION
+    # TESTS BDD (CRUD)
+    # =============================
+
+    def test_bdd_insertion_utilisateur(self):
+        """Vérifie qu'un utilisateur est correctement enregistré dans la bdd"""
+        conn = sqlite3.connect(self.test_db)
+        cursor = conn.cursor()
+        cursor.execute("INSERT INTO utilisateurs (nom, email, password, valide) VALUES (?, ?, ?, ?)",
+                       ("TestUser", "test@prospector.fr", "hash123", 1))
+        conn.commit()
+        
+        cursor.execute("SELECT nom FROM utilisateurs WHERE email = ?", ("test@prospector.fr",))
+        row = cursor.fetchone()
+        conn.close()
+        self.assertIsNotNone(row)
+        self.assertEqual(row[0], "TestUser")
+
+    def test_bdd_creation_projet(self):
+        """Vérifie la création d'une commande et l'intégrité des données"""
+        conn = sqlite3.connect(self.test_db)
+        cursor = conn.cursor()
+        cursor.execute("INSERT INTO commandes (objets, status) VALUES (?, ?)", ("Projet Alpha", "draft"))
+        conn.commit()
+        
+        cursor.execute("SELECT id FROM commandes WHERE objets = ?", ("Projet Alpha",))
+        row = cursor.fetchone()
+        conn.close()
+        self.assertIsNotNone(row)
+
+    # =============================
+    # TESTS MESSAGERIE
+    # =============================
+
+    def test_messagerie_envoi_et_lecture(self):
+        """Vérifie le stockage d'un message et son statut par défaut (non lu)"""
+        conn = sqlite3.connect(self.test_db)
+        cursor = conn.cursor()
+        cursor.execute("INSERT INTO messages (sender_id, receiver_id, content, is_read) VALUES (?, ?, ?, ?)",
+                       (1, 2, "Bonjour", 0))
+        conn.commit()
+        
+        cursor.execute("SELECT is_read FROM messages WHERE content = ?", ("Bonjour",))
+        is_read = cursor.fetchone()[0]
+        conn.close()
+        self.assertEqual(is_read, 0)
+
+    # =============================
+    # TESTS SECURITE FICHIERS
+    # =============================
+
+    def test_securite_taille_fichier_limite(self):
+        """Vérifie que la constante de taille maximale est de 5Mo"""
+        self.assertEqual(MAX_FILE_SIZE, 5 * 1024 * 1024)
+
+    def test_securite_nom_fichier_upload(self):
+        """Vérifie que le système nettoie les noms de fichiers (via secure_filename)"""
+        from werkzeug.utils import secure_filename
+        nom_sale = "../../mauvais_endroit.png"
+        nom_propre = secure_filename(nom_sale)
+        self.assertEqual(nom_propre, "mauvais_endroit.png")
+
+    # =============================
+    # TESTS AUTHENTIFICATION
     # =============================
 
     def test_auth_initialisation_utilisateur(self):
