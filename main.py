@@ -1339,7 +1339,8 @@ def settings():
             liens = request.form.get('liens', '')
             nouveau_mdp = request.form.get('new_password')
             
-            tags_clean = ",".join([t.strip() for t in tags_str.split(',') if t.strip()]) if tags_str else ""
+            tags_list = [t.strip() for t in request.form.get('tags', '').split(',') if t.strip()]
+            tags_clean = ", ".join(tags_list)
             avatar_filename = None
 
             # --- GESTION DE L'AVATAR ---
@@ -1406,6 +1407,8 @@ def settings():
     
     if user:
         utilisateur_liste = list(user)
+        if utilisateur_liste[4] is None:
+            utilisateur_liste[4] = ""
         return render_template('settings.html', 
                                active_page='settings', 
                                user=utilisateur_liste, 

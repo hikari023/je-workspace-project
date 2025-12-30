@@ -34,7 +34,7 @@
                             </div>
                             <div class="form-group">
                                 <label>Tags (séparés par des virgules)</label>
-                                <input type="text" name="tags" class="form-input" value="{{ user[4]|join(', ') }}">
+                                <input type="text" name="tags" class="form-input" value="{{ user[4] if user[4] else '' }}" placeholder="Python, CSS, Flask...">
                             </div>
                         </div>
                     </div>
