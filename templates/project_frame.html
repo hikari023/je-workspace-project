@@ -28,6 +28,7 @@
 
                 {% if p.jalons %}
                     {% set current_jalon = p.jalons[0] %}
+                    
                     <div class="milestone-panel">
                         <div class="milestone-current">
                             <div class="milestone-current-header">
@@ -35,25 +36,28 @@
                                 <span class="milestone-name">{{ current_jalon.nom }}</span>
                             </div>
                             <div class="milestone-meta">Date limite : {{ current_jalon.date or "Non définie" }}</div>
+                            
                             <div class="milestone-tasks">
                                 {% if current_jalon.taches %}
                                     {% for tache in current_jalon.taches %}
                                         <span class="milestone-task">{{ tache }}</span>
                                     {% endfor %}
                                 {% else %}
-                                    <span class="milestone-empty">Aucune tâche assignée à ce jalon.</span>
+                                    <span class="milestone-empty">Aucune tâche assignée.</span>
                                 {% endif %}
                             </div>
                         </div>
+
                         <div class="milestone-track">
                             {% for jalon in p.jalons %}
                                 <div class="milestone-card">
                                     <div class="milestone-card-title">{{ jalon.nom }}</div>
-                                    <div class="milestone-card-date">{{ jalon.date or "Date à définir" }}</div>
+                                    <div class="milestone-card-date">{{ jalon.date or "..." }}</div>
                                 </div>
                             {% endfor %}
                         </div>
                     </div>
+
                 {% else %}
                     <p class="empty-msg">Aucun jalon défini.</p>
                 {% endif %}
@@ -95,22 +99,6 @@
                         <span class="muted">Le planning sera visible par l'équipe.</span>
                     </div>
                 </form>
-
-                {% if p.jalons %}
-                <div class="timeline">
-                    {% for jalon in p.jalons %}
-                    <div class="timeline-item">
-                        <div class="timeline-dot"></div>
-                        <div class="timeline-content">
-                            <div class="timeline-title">{{ jalon.nom }}</div>
-                            {% if jalon.date %}
-                                <div class="timeline-date">{{ jalon.date }}</div>
-                            {% endif %}
-                        </div>
-                    </div>
-                    {% endfor %}
-                </div>
-                {% endif %}
             </div>
             {% endif %}
         </div>

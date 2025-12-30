@@ -5,6 +5,7 @@ const statusConfig = {
     'won':     { label: 'Terminés',   color: 'green' }
 };
 
+
 // DÉBUT DU DRAG
 function drag(ev) {
     ev.dataTransfer.setData("text", ev.target.id);
@@ -100,7 +101,7 @@ function updateCardVisuals(card, statusKey) {
 
 // UPDATE BACKEND
 function updateStatusInDb(projectId, status) {
-    fetch("{{ url_for('update_project_status') }}", {
+    fetch(UPDATE_URL, { 
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ project_id: projectId, new_status: status }),

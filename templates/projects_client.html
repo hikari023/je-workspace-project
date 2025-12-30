@@ -2,15 +2,17 @@
 
 {% block content %}
 <div class="projects-container client-projects">
+    
     <div class="page-header">
         <div class="header-left">
             <div class="eyebrow">Espace Projet</div>
-            <h1>Vos demandes de projet</h1>
+            <h1>Demandes de projet</h1>
             <p class="muted">Formulez de nouvelles demandes, suivez vos statuts et identifiez rapidement les tags à prioriser.</p>
         </div>
     </div>
 
     <div class="client-projects-grid">
+        
         <section class="card request-card" id="request-form">
             <div class="section-heading">
                 <div>
@@ -18,10 +20,10 @@
                     <h2>Décrire votre besoin</h2>
                     <p class="muted">Un titre clair, une courte description et quelques tags suffisent pour démarrer.</p>
                 </div>
-                
             </div>
 
-            <form method="POST" class="request-form">
+            <form method="POST" action="{{ url_for('projects') }}" class="request-form">
+                
                 <div class="form-grid">
                     <label class="form-field">
                         <span>Email du chef de projet *</span>
@@ -32,8 +34,8 @@
                             {% endfor %}
                         </select>
                     </label>
-
                 </div>
+
                 <div class="form-grid">
                     <label class="form-field">
                         <span>Email du client *</span>
@@ -44,8 +46,8 @@
                             {% endfor %}
                         </select>
                     </label>
-
                 </div>
+
                 <div class="form-grid">
                     <label class="form-field">
                         <span>Titre du projet *</span>
@@ -66,12 +68,11 @@
                     <label class="form-field">
                         <span>Intervenants (emails)</span>
                         <textarea name="intervenants" rows="2" placeholder="inter1@example.com, inter2@example.com">{{ form_data.get('intervenants', '') }}</textarea>
-                        <small class="muted">Séparez les emails par des virgules ou des retours à la ligne.</small>
+                        <small class="muted">Séparez les emails par des virgules.</small>
                     </label>
                     <label class="form-field">
                         <span>Jalons (1 par ligne)</span>
                         <textarea name="jalons" rows="2" placeholder="2024-10-01: Kickoff&#10;2024-11-15: Livraison v1">{{ form_data.get('jalons', '') }}</textarea>
-                        <small class="muted">Format conseillé : date: nom du jalon.</small>
                     </label>
                 </div>
 
@@ -79,7 +80,6 @@
                     <label class="form-field">
                         <span>Tags</span>
                         <input type="text" name="tags" placeholder="marketing, mobile, urgent" value="{{ form_data.get('tags', '') }}">
-                        <small class="muted">Séparez vos mots-clés par des virgules pour mieux suivre les priorités.</small>
                     </label>
                     <label class="form-field">
                         <span>Statut initial</span>
@@ -93,7 +93,6 @@
 
                 <div class="actions-row">
                     <button type="submit" class="btn-primary">Envoyer la demande</button>
-                    <span class="muted">Vous pourrez suivre l'évolution par statut et par tag ci-dessous.</span>
                 </div>
             </form>
         </section>
@@ -118,7 +117,7 @@
             <div class="tag-cloud">
                 {% if tag_counter %}
                     {% for tag, count in tag_counter.items() %}
-                        <span class="tag-pill">{{ tag }} <span class="tag-count">×{{ count }}</span></span>
+                        <span class="tag-pill">{{ tag }} <span class="tag-count">x{{ count }}</span></span>
                     {% endfor %}
                 {% else %}
                     <p class="muted">Ajoutez des tags pour retrouver vos demandes plus vite.</p>
@@ -126,5 +125,6 @@
             </div>
         </section>
     </div>
+
 </div>
 {% endblock %}

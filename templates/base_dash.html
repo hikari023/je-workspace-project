@@ -3,13 +3,34 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="static/img/logo_tab.png">
     <title>Prospector - {{ active_page|capitalize }}</title>
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/db_style.css') }}">
 </head>
 
 <body class="app-body">
+    <script>
+        (function() {
+            // 1. Ajouter la classe 'preload' pour tuer les animations
+            document.body.classList.add('preload');
 
+            // 2. Appliquer le thème sombre immédiatement
+            const localMode = localStorage.getItem('theme');
+            const systemMode = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            
+            if (localMode === 'dark' || (!localMode && systemMode)) {
+                document.body.classList.add('dark-mode');
+            }
+
+            // 3. Réactiver les animations une fois la page chargée
+            window.addEventListener('load', () => {
+                requestAnimationFrame(() => {
+                    document.body.classList.remove('preload');
+                });
+            });
+        })();
+    </script>
     <nav id="navbar" class="navbar">
         <div class="navbar-inner">
             <div class="navbar-left">
@@ -43,7 +64,7 @@
                 Mes Projets
             </a>
             {% if current_user.autorisations == 3 %}
-                <a href="{{ url_for('proposals') }}" class="...">Suivi des Projets</a>
+                <a href="{{ url_for('proposals') }}" class="menu-item">Suivi des Projets</a>
             {% endif %}
             <a href="{{ url_for('chat') }}" class="menu-item {% if active_page == 'chat' %}active{% endif %}">
                 Chat
