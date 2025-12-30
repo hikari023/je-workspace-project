@@ -75,13 +75,18 @@
                 </a>
             {% endif %}
             {% if current_user.autorisations == 3 %}
+                <a href="{{ url_for('gestion_clients') }}" class="menu-item {% if active_page == 'gestion_clients' %}active{% endif %}">
+                    Gestion Clients
+                </a>
+            {% endif %}
+            {% if current_user.autorisations == 3 %}
                 <a href="{{ url_for('gestion_site') }}" class="menu-item {% if active_page == 'gestion_site' %}active{% endif %}">
                     Gestion site
                 </a>
             {% endif %}
             {% if current_user.autorisations == 3 %}
                 <a href="{{ url_for('stats') }}" class="menu-item {% if active_page == 'stats' %}active{% endif %}">
-                    stats
+                    Stats
                 </a>
             {% endif %}
             {% if current_user.autorisations == 2 %}

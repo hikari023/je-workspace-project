@@ -1791,6 +1791,66 @@ def attribution():
                            current_search=search_query,
                            current_status=filter_status)
 
+@app.route('/gestion_clients', methods=['GET', 'POST'])
+@login_required
+def gestion_clients():
+    
+    if current_user.autorisations != 3:
+        flash("Accès réservé aux administrateurs.", "danger")
+        return redirect(url_for('dashboard'))
+
+    conn = sqlite3.connect(DATABASE)
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+
+    if request.method == 'POST':
+        action = request.form.get('action')
+
+        # AJOUTER UN CLIENT
+        if action == 'add-client':
+            nom = request.form.get('nom_complet')
+            email = request.form.get('email')
+            secteur = request.form.get('secteur')
+            
+            if nom and email:
+                try:
+                    cursor.execute(
+                        "INSERT INTO client (nom_complet, email, secteur) VALUES (?, ?, ?)",
+                        (nom, email, secteur)
+                    )
+                    conn.commit()
+                    flash(f"Client '{nom}' ajouté avec succès.", "success")
+                except Exception as e:
+                    flash(f"Erreur lors de l'ajout : {e}", "danger")
+
+        # SUPPRIMER DES CLIENTS
+        elif action == 'delete-clients':
+            selected_ids = request.form.getlist('client-ids')
+            
+            if selected_ids:
+                try:
+                    
+                    sql_list = ', '.join(['?'] * len(selected_ids))
+                    cursor.execute(f"DELETE FROM client WHERE id IN ({sql_list})", selected_ids)
+                    conn.commit()
+                    flash(f"{len(selected_ids)} client(s) supprimé(s).", "success")
+                except Exception as e:
+                    flash(f"Erreur suppression : {e} (Vérifiez si le client a des projets en cours)", "danger")
+            else:
+                flash("Aucun client sélectionné pour la suppression.", "warning")
+
+        conn.close()
+        return redirect(url_for('gestion_clients'))
+
+    # AFFICHAGE
+    cursor.execute("SELECT * FROM client ORDER BY id DESC")
+    clients = cursor.fetchall()
+    conn.close()
+
+    return render_template('gestion_clients.html', 
+                           active_page='gestion_clients', 
+                           clients=clients)
+
 # =============================
 # LANCEMENT SERVEUR
 # =============================

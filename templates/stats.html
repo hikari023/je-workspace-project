@@ -5,7 +5,7 @@
 
 <div class="settings-container">
     <div class="page-header">
-        <h1>📊 Statistiques de la Plateforme</h1>
+        <h1>Statistiques de la Plateforme</h1>
         <div class="header-actions">
             <span class="tag-pill" style="background: #e0f2fe; color: #0284c7;">
                 Vue Administrateur
@@ -16,7 +16,7 @@
     <div class="account-dashboard-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom: 30px;">
         
         <div class="settings-card stat-card">
-            <h3>👥 Utilisateurs</h3>
+            <h3>Utilisateurs</h3>
             <div class="stat-content">
                 <p style="font-size: 2rem; font-weight: bold; margin: 10px 0;">{{ total_users }}</p>
                 <p style="color: #666;">Dont <strong style="color: #f59e0b;">{{ pending_users }}</strong> en attente</p>
@@ -24,7 +24,7 @@
         </div>
 
         <div class="settings-card stat-card">
-            <h3>🚀 Projets</h3>
+            <h3>Projets</h3>
             <div class="stat-content">
                 <p style="font-size: 2rem; font-weight: bold; margin: 10px 0; color: #3b82f6;">{{ total_projects }}</p>
                 <p style="color: #666;">Créés sur la plateforme</p>
@@ -32,7 +32,7 @@
         </div>
 
         <div class="settings-card stat-card">
-            <h3>💬 Messages</h3>
+            <h3>Messages</h3>
             <div class="stat-content">
                 <p style="font-size: 2rem; font-weight: bold; margin: 10px 0; color: #10b981;">{{ total_messages }}</p>
                 <p style="color: #666;">Échangés au total</p>
@@ -40,7 +40,7 @@
         </div>
 
         <div class="settings-card stat-card">
-            <h3>📂 Documents</h3>
+            <h3>Documents</h3>
             <div class="stat-content">
                 <p style="font-size: 2rem; font-weight: bold; margin: 10px 0; color: #8b5cf6;">{{ total_documents }}</p>
                 <p style="color: #666;">Fichiers hébergés</p>
@@ -81,9 +81,9 @@
             <div style="flex: 1;">
                 <p><strong>Analyse :</strong></p>
                 <ul style="list-style: none; padding: 0;">
-                    <li style="margin-bottom: 10px;">👍 <strong>{{ interactions_stats['LIKE'] }}</strong> profils retenus</li>
-                    <li style="margin-bottom: 10px;">👎 <strong>{{ interactions_stats['PASS'] }}</strong> profils écartés</li>
-                    <li>📊 Taux de succès : 
+                    <li style="margin-bottom: 10px;"><strong>{{ interactions_stats['LIKE'] }}</strong> profils retenus</li>
+                    <li style="margin-bottom: 10px;"><strong>{{ interactions_stats['PASS'] }}</strong> profils écartés</li>
+                    <li>Taux de succès : 
                         {% if (interactions_stats['LIKE'] + interactions_stats['PASS']) > 0 %}
                             <strong>{{ ((interactions_stats['LIKE'] / (interactions_stats['LIKE'] + interactions_stats['PASS'])) * 100) | round(1) }}%</strong>
                         {% else %}

@@ -5,11 +5,11 @@ Une application web complète développée avec **Flask** pour la gestion de pro
 
 ## 📋 Table des Matières
 
-1. [Fonctionnalités Principales](https://www.google.com/search?q=%23-fonctionnalit%C3%A9s-principales)
-2. [Installation et Démarrage](https://www.google.com/search?q=%23-installation-et-d%C3%A9marrage)
-3. [Modélisation de la Base de Données](https://www.google.com/search?q=%23-mod%C3%A9lisation-de-la-base-de-donn%C3%A9es)
-4. [Détails Techniques](https://www.google.com/search?q=%23-d%C3%A9tails-techniques)
-5. [Manuel Utilisateur](https://www.google.com/search?q=%23-manuel-utilisateur)
+1. Fonctionnalités Principales
+2. Installation et Démarrage
+3. Modélisation de la Base de Données
+4. Détails Techniques
+5. Manuel Utilisateur
 
 ---
 
