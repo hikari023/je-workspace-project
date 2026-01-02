@@ -3,7 +3,7 @@
 
 Une application web complète développée avec **Flask** pour la gestion de projets, le matching de compétences, le suivi administratif entre Chefs de Projets (CDP), Clients et Intervenants.
 
-## 📋 Table des Matières
+## Table des Matières
 
 1. Fonctionnalités Principales
 2. Installation et Démarrage
@@ -13,7 +13,7 @@ Une application web complète développée avec **Flask** pour la gestion de pro
 
 ---
 
-## 🚀 Fonctionnalités Principales
+## Fonctionnalités Principales
 
 * **Gestion de Projets (CRUD)** : Création, édition, suivi de jalons et timeline visuelle.
 * **Système de Matching ("Tinder B2B")** : Algorithme de calcul de pertinence entre les tags d'un projet et les compétences des intervenants. Interface de "swipe" pour valider ou écarter des profils.
@@ -43,13 +43,9 @@ cd groupe-03-deadkillerz
 ### 2. Créer un environnement virtuel (recommandé)
 
 ```bash
-# Windows
+# Windows/Mac/Linux
 python -m venv venv
 venv\Scripts\activate
-
-# Mac/Linux
-python3 -m venv venv
-source venv/bin/activate
 
 ```
 
@@ -78,7 +74,7 @@ L'application sera accessible à l'adresse : `http://127.0.0.1:5000`
 
 ---
 
-## 🗄 Modélisation de la Base de Données
+## Modélisation de la Base de Données
 
 L'application utilise **SQLite** (`static/dk_bdd.db`). Voici le schéma relationnel déduit du code source.
 
@@ -126,7 +122,7 @@ Tables annexes pour la gestion temporelle et documentaire.
 
 ---
 
-## ⚙️ Détails Techniques
+## Détails Techniques
 
 ### Algorithme de Matching
 
@@ -143,21 +139,21 @@ Le thème est géré via une classe CSS `.dark-mode` sur le `<body>`.
 
 ---
 
-## 📖 Manuel Utilisateur
+## Manuel Utilisateur
 
-### 👑 Administrateur (Niveau 3)
+### Administrateur (Niveau 3)
 
 * **Gestion du Site** : Valider les inscriptions, supprimer des utilisateurs, importer/exporter des utilisateurs en CSV.
 * **Attribution** : Vue globale sur tous les projets. Peut voir qui a "Liké" quel candidat et valider l'attribution finale.
 * **Statistiques** : Accès aux graphiques globaux (KPIs).
 
-### 💼 Chef de Projet / Client (Niveau 2)
+### Chef de Projet / Client (Niveau 2)
 
 * **Création de Projet** : Définir un besoin, des dates et des compétences (tags).
 * **Recherche (Tinder)** : Accès au module de swipe pour sélectionner des intervenants potentiels pour leurs projets.
 * **Suivi** : Vue Kanban pour gérer l'avancement des négociations.
 
-### 👨‍💻 Intervenant (Niveau 1)
+### Intervenant (Niveau 1)
 
 * **Tableau de bord** : Voit les projets auxquels il est assigné.
 * **Opportunités** : Voit le nombre de projets en attente correspondant à ses tags (compétences).
