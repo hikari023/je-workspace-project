@@ -248,11 +248,6 @@ def ensure_project_tables(cursor):
         """
     )
 
-    cursor.execute("PRAGMA table_info(jalon)")
-    jalon_columns = {row[1] for row in cursor.fetchall()}
-    if "description" not in jalon_columns:
-        cursor.execute("ALTER TABLE jalon ADD COLUMN description TEXT")
-
     # Commandes
     cursor.execute(
         """--sql
