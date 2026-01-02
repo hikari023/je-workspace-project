@@ -123,6 +123,41 @@ def parse_jalons_text(raw_value):
         })
     return jalons
 
+def get_jalon_assignations(cursor, jalon_ids):
+    if not jalon_ids:
+        return {}
+    placeholder = ",".join(["?"] * len(jalon_ids))
+    cursor.execute(
+        f"""
+        SELECT ji.jalon_id, ji.intervenant_id, ji.tache, u.email, u.nom
+        FROM jalon_intervenant ji
+        LEFT JOIN utilisateurs u ON ji.intervenant_id = u.id
+        WHERE ji.jalon_id IN ({placeholder})
+        """,
+        jalon_ids,
+    )
+    mapping = {jid: [] for jid in jalon_ids}
+    for row in cursor.fetchall():
+        mapping[row[0]].append({
+            "intervenant_id": row[1],
+            "tache": row[2] or "",
+            "email": row[3],
+            "nom": row[4],
+        })
+    return mapping
+
+def verify_password_hash(stored_hash, password):
+    if not stored_hash:
+        return False, None
+    if stored_hash.startswith("scrypt") and not hasattr(hashlib, "scrypt"):
+        return False, "Votre mot de passe utilise un format non supporté sur ce serveur. Merci de le réinitialiser."
+    try:
+        return check_password_hash(stored_hash, password), None
+    except AttributeError as exc:
+        if "scrypt" in str(exc).lower():
+            return False, "Votre mot de passe utilise un format non supporté sur ce serveur. Merci de le réinitialiser."
+        raise
+
 def create_jalons_from_text(cursor, raw_value):
     jalons = parse_jalons_text(raw_value)
     jalon_ids = []
@@ -130,8 +165,8 @@ def create_jalons_from_text(cursor, raw_value):
         if not jalon["nom"]:
             continue
         cursor.execute(
-            "INSERT INTO jalon (nom, taches, date_limite) VALUES (?, ?, ?)",
-            (jalon["nom"], "", jalon["date"] or None),
+            "INSERT INTO jalon (nom, taches, date_limite, description) VALUES (?, ?, ?, ?)",
+            (jalon["nom"], "", jalon["date"] or None, None),
         )
         jalon_ids.append(cursor.lastrowid)
     return jalon_ids
@@ -174,7 +209,8 @@ def ensure_project_tables(cursor):
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             nom TEXT,
             taches TEXT,
-            date_limite TEXT
+            date_limite TEXT,
+            description TEXT
         )
         """
     )
@@ -198,6 +234,24 @@ def ensure_project_tables(cursor):
         )
         """
     )
+
+    cursor.execute(
+        """--sql
+        CREATE TABLE IF NOT EXISTS jalon_intervenant (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            jalon_id INTEGER NOT NULL,
+            intervenant_id INTEGER NOT NULL,
+            tache TEXT,
+            FOREIGN KEY (jalon_id) REFERENCES jalon(id),
+            FOREIGN KEY (intervenant_id) REFERENCES utilisateurs(id)
+        )
+        """
+    )
+
+    cursor.execute("PRAGMA table_info(jalon)")
+    jalon_columns = {row[1] for row in cursor.fetchall()}
+    if "description" not in jalon_columns:
+        cursor.execute("ALTER TABLE jalon ADD COLUMN description TEXT")
 
     # Commandes
     cursor.execute(
@@ -306,7 +360,12 @@ def login():
         user_db = cursor.fetchone()
         conn.close()
 
-        if user_db and check_password_hash(user_db['password'], mdp):
+        if user_db:
+            is_valid, error = verify_password_hash(user_db['password'], mdp)
+        else:
+            is_valid, error = False, None
+
+        if user_db and is_valid:
             
             if user_db['valide'] == 0:
                 error = "Votre compte est en attente de validation."
@@ -326,7 +385,7 @@ def login():
             return redirect(url_for("index"))
         
         else:
-            return render_template("login.html", error="Email ou mot de passe incorrect.")
+            return render_template("login.html", error=error or "Email ou mot de passe incorrect.")
             
     return render_template("login.html")
 
@@ -344,7 +403,7 @@ def register():
         tags_str = (donnees.get("tags") or "").strip()
         role     = donnees.get("role") or "intervenant"
         
-        hashed_password = generate_password_hash(mdp)
+        hashed_password = generate_password_hash(mdp, method='pbkdf2:sha256')
 
         # Définition des rôles et du statut par défaut
         autorisations = 2 if role == "client" else 1
@@ -521,10 +580,20 @@ def projects():
                 if not (is_admin or is_cdp):
                     flash("Accès refusé.", "danger")
                 else:
-                    cursor.execute("UPDATE commandes SET intervenants = ?, jalons_id = ? WHERE id = ?", 
-                                   (",".join(parse_list_field(f.get("intervenants"))), 
-                                    ",".join(map(str, create_jalons_from_text(cursor, f.get("jalons")))) or None, 
-                                    project_id))
+                    intervenants_value = ",".join(parse_list_field(f.get("intervenants")))
+                    jalons_raw = f.get("jalons")
+                    if jalons_raw is None:
+                        cursor.execute(
+                            "UPDATE commandes SET intervenants = ? WHERE id = ?",
+                            (intervenants_value, project_id),
+                        )
+                    else:
+                        cursor.execute(
+                            "UPDATE commandes SET intervenants = ?, jalons_id = ? WHERE id = ?",
+                            (intervenants_value,
+                             ",".join(map(str, create_jalons_from_text(cursor, jalons_raw))) or None,
+                             project_id),
+                        )
                     conn.commit()
                     flash("Planning mis à jour.", "success")
             else:
@@ -554,21 +623,39 @@ def projects():
         # Jalons
         j_ids = parse_id_list(row['jalons_id'])
         jalons_list = []
+        assignations_map = get_jalon_assignations(cursor, j_ids)
         if j_ids:
-            cursor.execute(f"SELECT * FROM jalon WHERE id IN ({','.join(['?']*len(j_ids))})", j_ids)
-            jalons_list = [{"nom": j['nom'], "date": j['date_limite'], "taches": parse_list_field(j['taches'])} for j in cursor.fetchall()]
+            cursor.execute(f"SELECT * FROM jalon WHERE id IN ({','.join(['?']*len(j_ids))}) ORDER BY id", j_ids)
+            jalons_list = [{
+                "id": j['id'],
+                "nom": j['nom'],
+                "date": j['date_limite'],
+                "description": j['description'],
+                "taches": parse_list_field(j['taches']),
+                "assignations": assignations_map.get(j['id'], [])
+            } for j in cursor.fetchall()]
 
         project_data = dict(row)
         print(project_data)
+        project_intervenants = parse_list_field(row['intervenants'])
+        current_jalon_tasks = []
+        if jalons_list:
+            current_jalon = jalons_list[0]
+            current_jalon_tasks = [
+                item["tache"] for item in current_jalon.get("assignations", [])
+                if str(item.get("intervenant_id")) == str(current_user.id) and item.get("tache")
+            ]
+
         project_data.update({
             'tags': parse_list_field(row['tags_intervenants']),
-            'intervenants': parse_list_field(row['intervenants']),
+            'intervenants': project_intervenants,
             'jalons': jalons_list,
             'jalons_raw': "\n".join([f"{j['date']}: {j['nom']}" for j in jalons_list]),
             'titre': row['objets'],
             'status': status_map_simple.get((row['status'] or 'draft').lower(), "Brouillon"),
             'status_key': (row['status'] or 'draft').lower(),
-            'client': {'nom': row['nom_complet'], 'email': row['client_email'], 'secteur': row['secteur'], 'contact': row['contact']}
+            'client': {'nom': row['nom_complet'], 'email': row['client_email'], 'secteur': row['secteur'], 'contact': row['contact']},
+            'current_jalon_tasks': current_jalon_tasks
         })
 
         conn.close()
@@ -674,6 +761,132 @@ def projects():
 
         conn.close()
         return render_template('projects.html', active_page='projects', projects=projects_list, get_avatar=get_avatar, is_client=False)
+
+
+@app.route('/projets/jalons', methods=["GET", "POST"])
+@login_required
+def edit_jalons():
+    project_id = request.args.get('p') or request.form.get('project_id')
+    if not project_id:
+        flash("Projet introuvable.", "danger")
+        return redirect(url_for('projects'))
+
+    conn = sqlite3.connect(DATABASE)
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT u.email as cdp_email, c.intervenants, cl.email as client_email, c.objets as titre
+        FROM commandes c
+        LEFT JOIN utilisateurs u ON c.id_cdp = u.id
+        LEFT JOIN client cl ON c.id_client = cl.id
+        WHERE c.id = ?
+    """, (project_id,))
+    access = cursor.fetchone()
+
+    if not access:
+        conn.close()
+        flash("Projet introuvable.", "danger")
+        return redirect(url_for('projects'))
+
+    intervenants = parse_list_field(access['intervenants'])
+    is_admin = (current_user.autorisations == 3)
+    is_cdp = (current_user.email == access['cdp_email'])
+    can_access = is_admin or is_cdp
+
+    if not can_access:
+        conn.close()
+        flash("Accès refusé.", "danger")
+        return redirect(url_for('projects'))
+
+    if request.method == "POST":
+        titles = request.form.getlist("jalon_title[]")
+        dates = request.form.getlist("jalon_date[]")
+        descriptions = request.form.getlist("jalon_description[]")
+
+        cursor.execute("SELECT jalons_id FROM commandes WHERE id = ?", (project_id,))
+        old_jalons = parse_id_list((cursor.fetchone() or [None])[0])
+        if old_jalons:
+            placeholder = ",".join(["?"] * len(old_jalons))
+            cursor.execute(f"DELETE FROM jalon_intervenant WHERE jalon_id IN ({placeholder})", old_jalons)
+            cursor.execute(f"DELETE FROM jalon WHERE id IN ({placeholder})", old_jalons)
+
+        new_jalon_ids = []
+        existing_intervenants_value = ",".join(intervenants) if intervenants else None
+
+        for idx, title in enumerate(titles):
+            title = (title or "").strip()
+            if not title:
+                continue
+            date_value = (dates[idx] if idx < len(dates) else "").strip()
+            description = (descriptions[idx] if idx < len(descriptions) else "").strip()
+
+            cursor.execute(
+                "INSERT INTO jalon (nom, taches, date_limite, description) VALUES (?, ?, ?, ?)",
+                (title, "", date_value or None, description or None),
+            )
+            jalon_id = cursor.lastrowid
+            new_jalon_ids.append(jalon_id)
+
+            intervenant_ids = request.form.getlist(f"assignment_intervenant_id_{idx}[]")
+            tasks = request.form.getlist(f"assignment_task_{idx}[]")
+            for intervenant_id, task in zip(intervenant_ids, tasks):
+                intervenant_id = (intervenant_id or "").strip()
+                task = (task or "").strip()
+                if not intervenant_id:
+                    continue
+                cursor.execute(
+                    "INSERT INTO jalon_intervenant (jalon_id, intervenant_id, tache) VALUES (?, ?, ?)",
+                    (jalon_id, intervenant_id, task),
+                )
+
+        cursor.execute(
+            "UPDATE commandes SET jalons_id = ?, intervenants = ? WHERE id = ?",
+            (",".join(map(str, new_jalon_ids)) or None, existing_intervenants_value, project_id),
+        )
+        conn.commit()
+        conn.close()
+        flash("Jalons mis à jour.", "success")
+        return redirect(url_for('projects', p=project_id))
+
+    cursor.execute("SELECT jalons_id FROM commandes WHERE id = ?", (project_id,))
+    j_ids = parse_id_list((cursor.fetchone() or [None])[0])
+    assignations_map = get_jalon_assignations(cursor, j_ids)
+    jalons_list = []
+    if j_ids:
+        cursor.execute(f"SELECT * FROM jalon WHERE id IN ({','.join(['?']*len(j_ids))}) ORDER BY id", j_ids)
+        jalons_list = [{
+            "id": j["id"],
+            "nom": j["nom"],
+            "date": j["date_limite"],
+            "description": j["description"],
+            "assignations": assignations_map.get(j["id"], [])
+        } for j in cursor.fetchall()]
+
+    project_emails = set(intervenants)
+    if access['cdp_email']:
+        project_emails.add(access['cdp_email'])
+
+    project_intervenants = []
+    if project_emails:
+        placeholder = ",".join(["?"] * len(project_emails))
+        cursor.execute(
+            f"SELECT id, nom, email FROM utilisateurs WHERE email IN ({placeholder}) ORDER BY nom",
+            list(project_emails),
+        )
+        project_intervenants = [{"id": row[0], "nom": row[1], "email": row[2]} for row in cursor.fetchall()]
+
+    conn.close()
+    return render_template(
+        'jalons_edit.html',
+        active_page='projects',
+        project_id=project_id,
+        project_title=access['titre'],
+        jalons=jalons_list,
+        project_intervenants=project_intervenants,
+        is_admin=is_admin,
+        is_cdp=is_cdp,
+    )
     
     
 @app.route('/propositions')
@@ -1192,7 +1405,7 @@ def settings():
 
             if nouveau_mdp:
                 query += ", password = ?"
-                params.append(generate_password_hash(nouveau_mdp))
+                params.append(generate_password_hash(nouveau_mdp, method='pbkdf2:sha256'))
             
             if avatar_filename:
                 query += ", avatar = ?"

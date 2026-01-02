@@ -36,7 +36,10 @@
                                 <span class="milestone-name">{{ current_jalon.nom }}</span>
                             </div>
                             <div class="milestone-meta">Date limite : {{ current_jalon.date or "Non définie" }}</div>
-                            
+                            {% if current_jalon.description %}
+                                <p class="milestone-description">{{ current_jalon.description }}</p>
+                            {% endif %}
+
                             <div class="milestone-tasks">
                                 {% if current_jalon.taches %}
                                     {% for tache in current_jalon.taches %}
@@ -46,6 +49,17 @@
                                     <span class="milestone-empty">Aucune tâche assignée.</span>
                                 {% endif %}
                             </div>
+
+                            {% if p.current_jalon_tasks %}
+                            <div class="milestone-assigned">
+                                <span class="milestone-title">Vos taches</span>
+                                <ul>
+                                    {% for tache in p.current_jalon_tasks %}
+                                        <li>{{ tache }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                            {% endif %}
                         </div>
 
                         <div class="milestone-track">
@@ -79,8 +93,9 @@
                 <div class="planning-header">
                     <div>
                         <h3>Gestion du projet</h3>
-                        <p class="muted">Ajoutez des intervenants et planifiez les jalons.</p>
+                        <p class="muted">Ajoutez les intervenants et structurez les jalons.</p>
                     </div>
+                    <a class="btn-secondary" href="{{ url_for('edit_jalons', p=p.id) }}">Modifier les jalons</a>
                 </div>
                 <form method="POST" class="request-form" action="{{ url_for('projects', p=p.id) }}">
                     <input type="hidden" name="action" value="planning">
@@ -88,11 +103,6 @@
                         <span>Intervenants (emails)</span>
                         <textarea name="intervenants" rows="2" placeholder="inter1@example.com, inter2@example.com">{{ p.intervenants | join(', ') }}</textarea>
                         <small class="muted">Séparez les emails par des virgules ou des retours à la ligne.</small>
-                    </label>
-                    <label class="form-field">
-                        <span>Jalons (1 par ligne)</span>
-                        <textarea name="jalons" rows="3" placeholder="2024-10-01: Kickoff&#10;2024-11-15: Livraison v1">{{ p.jalons_raw }}</textarea>
-                        <small class="muted">Format conseillé : date: nom du jalon.</small>
                     </label>
                     <div class="actions-row">
                         <button type="submit" class="btn-primary">Mettre à jour</button>
